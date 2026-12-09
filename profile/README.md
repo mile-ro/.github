@@ -1,15 +1,31 @@
-# 마일로 milero
+<div align="center">
 
-**친구들이 남긴 편지가 크리스마스에 한꺼번에 도착하는 서비스입니다.**
-링크를 스토리에 올리면 친구들이 가입 없이 편지를 남기고, 12월 25일 0시(KST)에 모든 편지가 열립니다.
+<img src="https://raw.githubusercontent.com/mile-ro/.github/main/profile/banner.svg" alt="마일로 milero" width="100%">
 
-> English: milero lets friends leave letters through a shared link, and every letter opens at once at 00:00 KST on Christmas. No sign-up needed.
+<br><br>
 
-🔗 서비스: [milero.kr](https://milero.kr)
+**링크를 스토리에 올리면, 친구들이 가입 없이 편지를 남기고<br>12월 25일 0시(KST)에 모든 편지가 한꺼번에 열립니다.**
+
+<br>
+
+[![서비스](https://img.shields.io/badge/service-milero.kr-d63c3c?style=for-the-badge)](https://milero.kr)
+[![frontend](https://img.shields.io/badge/frontend-Next.js-000000?style=for-the-badge&logo=nextdotjs)](https://github.com/mile-ro/frontend)
+[![backend](https://img.shields.io/badge/backend-Spring_Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://github.com/mile-ro/backend)
+[![infra](https://img.shields.io/badge/infra-Docker_·_Caddy-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/mile-ro/infra)
+
+<sub>English: milero lets friends leave letters through a shared link, and every letter opens at once at 00:00 KST on Christmas. No sign-up needed.</sub>
+
+</div>
 
 ---
 
-## 핵심 기능
+## 이렇게 써요
+
+| 1. 만들어요 | 2. 초대해요 | 3. 모여요 | 4. 열어요 |
+| :---: | :---: | :---: | :---: |
+| 닉네임과 동네만 정하면<br>내 마일맵 완성 | 공유 링크를<br>스토리에 올리기 | 친구가 가입 없이<br>편지를 남겨요 | 12/25 0시<br>모든 편지 도착 |
+
+## ✉️ 핵심 기능
 
 | 기능 | 설명 |
 | --- | --- |
@@ -23,7 +39,7 @@
 시즌은 12/1부터 12/24까지 마일맵을 만들 수 있고, 12/25 0시부터는 새 편지를 쓸 수 없습니다.
 화면별 요구사항은 [backend/docs](https://github.com/mile-ro/backend/blob/dev/docs/milemap-requirements.md)에 있습니다.
 
-## 아키텍처
+## 🏗 아키텍처
 
 ```mermaid
 flowchart LR
@@ -46,7 +62,7 @@ flowchart LR
 
 요청 흐름, 배포, 보안, 관측까지 자세한 내용은 [아키텍처 문서](https://github.com/mile-ro/.github/blob/main/docs/architecture.md)를 참고하세요.
 
-## 레포지토리
+## 📦 레포지토리
 
 | 레포 | 역할 | 기술 |
 | --- | --- | --- |
@@ -57,6 +73,6 @@ flowchart LR
 
 각 레포의 설치와 실행 방법은 해당 레포 README에 있습니다.
 
-## 함께하기
+## 🤝 함께하기
 
 작업은 이슈에서 시작합니다. 브랜치, 커밋, PR 규칙은 [CONTRIBUTING](https://github.com/mile-ro/common/blob/main/CONTRIBUTING.md)을 따릅니다.

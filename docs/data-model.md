@@ -43,7 +43,7 @@
 ```mermaid
 erDiagram
     users ||--o{ sessions : "세션(브라우저마다)"
-    users |o--o| maps : "주인(PERSONAL은 1명당 1개)"
+    users ||--o| maps : "주인(PERSONAL은 1명당 1개)"
     users ||--o{ letters : "보낸 사람 sender_id"
     users ||--o{ deliveries : "받는 사람 recipient_user_id"
     users ||--o{ archives : "보관(MVP 안 씀)"

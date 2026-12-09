@@ -693,7 +693,7 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 | 12/5 | 업로드 주소 응답 이름을 `key`로 확정(누끼도 같은 API라 `photoKey`가 아님) | [backend#51](https://github.com/mile-ro/backend/issues/51) |
 | 12/6 | **사진 붙이기 전용 `PUT /api/letters/{letterId}/photo` 없앰** → PATCH의 `photoKey`·`photoLayout`으로 붙임. `photoKey`는 이 편지 폴더 것만 받고 S3에 있는지 확인(`INVALID_PHOTO_KEY`, `PHOTO_NOT_UPLOADED`, `PHOTO_MISMATCH`) | [backend#56](https://github.com/mile-ro/backend/issues/56), [#60](https://github.com/mile-ro/backend/issues/60) |
 | 12/6 | 사진 읽기 주소 5분 | [backend#56](https://github.com/mile-ro/backend/issues/56) |
-| 12/6 | 봉인·열기·편지 하나 보기의 시각을 KST 오프셋(`+09:00`)으로 | [[backend#5](https://github.com/mile-ro/backend/issues/5)3](https://github.com/mile-ro/backend/issues/53), [#54](https://github.com/mile-ro/backend/issues/54), [#55](https://github.com/mile-ro/backend/issues/55) |
+| 12/6 | 봉인·열기·편지 하나 보기의 시각을 KST 오프셋(`+09:00`)으로 | [backend#53](https://github.com/mile-ro/backend/issues/53), [#54](https://github.com/mile-ro/backend/issues/54), [#55](https://github.com/mile-ro/backend/issues/55) |
 | 12/7 | Swagger 추가, 주소를 `/api` 아래로 | [backend#59](https://github.com/mile-ro/backend/issues/59) |
 | 12/8 | 닉네임 다시 뽑기·임시 저장도 12/25 0시 뒤에는 `409 MAILBOX_CLOSED` | [backend#64](https://github.com/mile-ro/backend/issues/64) |
 | 12/8 | 편지 하나 보기·열기 응답에 `Cache-Control: no-store` | [backend#65](https://github.com/mile-ro/backend/issues/65) |

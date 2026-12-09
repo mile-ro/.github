@@ -40,7 +40,91 @@
 | `letters` 1 : 0..1 `deliveries` | 봉인하면 배송이 하나 생김(`letter_id` UNIQUE) |
 | `users` 1 : N `deliveries` | 받는 사람(`recipient_user_id`) = 마일맵 주인 |
 
-ERD 그림은 커비가 따로 그린다.
+```mermaid
+erDiagram
+    users ||--o{ sessions : "세션(브라우저마다)"
+    users |o--o| maps : "주인(PERSONAL은 1명당 1개)"
+    users ||--o{ letters : "보낸 사람 sender_id"
+    users ||--o{ deliveries : "받는 사람 recipient_user_id"
+    users ||--o{ archives : "보관(MVP 안 씀)"
+    users ||--o{ email_verifications : "인증(MVP 안 씀)"
+    maps |o--o{ letters : "마일맵 편지 map_id"
+    letters ||--o| deliveries : "봉인하면 1개"
+    letters ||--o{ archives : "(MVP 안 씀)"
+    letters ||--o{ email_verifications : "(MVP 안 씀)"
+
+    users {
+        BIGINT user_id PK
+        VARCHAR email UK "MVP에서는 비어 있음"
+        BIGINT kakao_id UK "MVP에서는 비어 있음"
+        TIMESTAMPTZ verified_at
+        TIMESTAMPTZ created_at
+    }
+    sessions {
+        BIGINT session_id PK
+        BIGINT user_id FK
+        VARCHAR token_hash UK "SHA-256 해시"
+        TIMESTAMPTZ expires_at
+        TIMESTAMPTZ revoked_at
+        TIMESTAMPTZ created_at
+    }
+    maps {
+        BIGINT map_id PK
+        UUID public_id UK "API의 milemapId"
+        BIGINT owner_user_id FK
+        VARCHAR kind "PERSONAL | PLACE"
+        VARCHAR name "주인 이름"
+        CHAR home_sigungu_code "주인 지역(도착지)"
+        VARCHAR manage_token_hash UK
+        TIMESTAMPTZ opens_at "12/25 00:00 KST"
+        TIMESTAMPTZ created_at
+    }
+    letters {
+        BIGINT letter_id PK
+        BIGINT sender_id FK
+        VARCHAR sender_nickname
+        VARCHAR hanmadi "1:1 편지용"
+        JSONB letter_data "본문·사진(암호화)"
+        CHAR departure_sigungu_code
+        VARCHAR share_token_hash UK "1:1 편지용"
+        VARCHAR status "DRAFT | SEALED"
+        TIMESTAMPTZ sealed_at
+        TIMESTAMPTZ first_opened_at
+        VARCHAR type "DISTANCE | MAILBOX"
+        BIGINT map_id FK
+        JSONB envelope "봉투(평문)"
+        TIMESTAMPTZ hidden_at
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+    deliveries {
+        BIGINT delivery_id PK
+        BIGINT letter_id FK "UNIQUE"
+        BIGINT recipient_user_id FK
+        CHAR arrival_sigungu_code
+        TIMESTAMPTZ arrived_at
+        TIMESTAMPTZ created_at
+    }
+    archives {
+        BIGINT archive_id PK
+        BIGINT user_id FK
+        BIGINT letter_id FK
+        TIMESTAMPTZ archived_at
+    }
+    email_verifications {
+        BIGINT verification_id PK
+        BIGINT user_id FK
+        VARCHAR email
+        VARCHAR token_hash UK
+        VARCHAR purpose "DRAFT | SEAL | ARCHIVE"
+        BIGINT letter_id FK
+        TIMESTAMPTZ expires_at
+        TIMESTAMPTZ used_at
+        TIMESTAMPTZ created_at
+    }
+```
+
+`archives`, `email_verifications`는 MVP에서 쓰지 않는다. `letters.map_id`는 마일맵 편지(`type = 'MAILBOX'`)에만 값이 있다.
 
 ---
 

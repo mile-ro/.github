@@ -167,7 +167,7 @@ erDiagram
 | `public_id` | UUID | O | UNIQUE, 기본값 `gen_random_uuid()`. API의 `milemapId`, 공유 링크 `/c/{public_id}` |
 | `owner_user_id` | BIGINT | O | FK → `users`. 주인 |
 | `kind` | VARCHAR(10) | O | `PERSONAL` 또는 `PLACE`. MVP는 `PERSONAL`만 만듦(`PLACE`는 장소 우체통용 자리) |
-| `name` | VARCHAR(20) | O | 마일맵 이름 = 주인 이름(1~20자) |
+| `name` | VARCHAR(20) | O | 주인 이름(1~20자). 화면에는 「○○님의 마일맵」으로 보임 |
 | `home_sigungu_code` | CHAR(5) | O | 주인 지역(편지의 도착지) |
 | `manage_token_hash` | VARCHAR(64) | O | UNIQUE. 관리 링크 토큰 원문의 SHA-256. 새로 받으면 덮어씀 |
 | `opens_at` | TIMESTAMPTZ | O | 열리는 시각. 만든 해의 12/25 00:00 KST |
@@ -184,7 +184,7 @@ erDiagram
 | `letter_id` | BIGINT | O | PK. API의 `letterId` |
 | `sender_id` | BIGINT | O | FK → `users`. 쓴 사람 |
 | `sender_nickname` | VARCHAR(20) | O | 서버가 풀(25개)에서 뽑은 닉네임 |
-| `hanmadi` | VARCHAR(100) | | 한마디. 1:1 편지용이라 크리스마스 편지는 항상 비어 있음 |
+| `hanmadi` | VARCHAR(100) | | 한마디(1:1 편지에서 쓰는 짧은 문구). 1:1 편지용이라 크리스마스 편지는 항상 비어 있음 |
 | `letter_data` | JSONB | | 본문·사진. **KMS 봉투 암호화**한 값([3절](#letter_data-본문사진-암호화)) |
 | `departure_sigungu_code` | CHAR(5) | | 출발 지역. 봉인할 때 필수 |
 | `share_token_hash` | VARCHAR(255) | | UNIQUE. 1:1 편지 공유 링크용. 크리스마스 편지는 항상 비어 있음 |
@@ -317,10 +317,10 @@ DB에 들어가는 값
 
 | 값 | 계산 |
 |---|---|
-| 센 편지 | 그 마일맵의 `letters` 중 `status = 'SEALED'`이고 `hidden_at IS NULL` |
-| `letterCount` | 센 편지 수 |
-| 핀 순서 | 센 편지를 `sealed_at`, `letter_id` 오름차순 |
-| 마일맵 상태 `status` | 위에서부터: `CLOSED`(지금 ≥ 다음 해 1/1 00:00 KST) → `COLLECTING`(지금 < `opens_at`) → `OPENED`(센 편지 1통 이상이고 모두 `first_opened_at` 있음) → `READY_TO_OPEN` |
+| 집계 대상 편지 | 그 마일맵의 `letters` 중 `status = 'SEALED'`이고 `hidden_at IS NULL` |
+| `letterCount` | 집계 대상 편지 수 |
+| 핀 순서 | 집계 대상 편지를 `sealed_at`, `letter_id` 오름차순 |
+| 마일맵 상태 `status` | 위에서부터: `CLOSED`(지금 ≥ 다음 해 1/1 00:00 KST) → `COLLECTING`(지금 < `opens_at`) → `OPENED`(집계 대상 편지 1통 이상이고 모두 `first_opened_at` 있음) → `READY_TO_OPEN` |
 | 편지를 쓸 수 있는지 | 지금 < `maps.opens_at` |
 | 받은 편지를 열 수 있는지 | 지금 ≥ `deliveries.arrived_at`이고 내가 `recipient_user_id` |
 
@@ -366,7 +366,7 @@ DB에 들어가는 값
 
 ## 8. 마이그레이션 이력
 
-마이그레이션은 **추가만** 한다. 배포할 때 옛 버전과 새 버전이 잠깐 같은 DB를 같이 쓰기 때문이다(롤링 배포).
+마이그레이션은 **추가만** 한다. 배포할 때 옛 버전과 새 버전이 잠깐 같은 DB를 같이 쓰기 때문이다(롤링 배포: 서버를 한 대씩 새 버전으로 바꾸는 방식).
 
 | 버전 | 날짜 | 내용 |
 |---|---|---|

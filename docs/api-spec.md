@@ -4,8 +4,23 @@
 > 범위: 지금 실제로 돌아가는 API 14개. 1:1 거리 편지와 이메일 인증 API는 아직 만들지 않았고, 추후 개발하며 추가할 예정.
 > 데이터가 어디에 어떻게 저장되는지는 [데이터 모델](data-model.md)에 있음.
 
+## 용어
+
+| 말 | 뜻 |
+|---|---|
+| 마일맵 | 크리스마스 편지를 받는 사람(주인)의 지도. 코드 이름은 `MAILBOX`(`hasMailbox`, `MAILBOX_CLOSED`, `type = 'MAILBOX'`)이고 모두 마일맵을 가리킨다 |
+| 주인 / 친구 | 마일맵을 만든 사람 / 편지를 써서 보내는 사람 |
+| 핀 | 마일맵 지도 위에 보이는 편지 1통의 표시 |
+| 봉투 · 오브제 | 봉투(`envelope`)는 핀에 보이는 편지의 겉모습이다. 오브제는 그중 고르는 모양(`ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`) |
+| 누끼 스티커 | 사진에서 배경을 오려 낸 이미지를 봉투 모양으로 쓰는 것(`PHOTO`) |
+| 봉인 | 쓴 편지를 확정해 마일맵에 보내는 것. 봉인하면 고칠 수 없다 |
+| 도착 · 배송 | 봉인한 편지는 12/25 0시에 주인에게 도착한다. 도착 시각과 받는 사람을 적어 두는 DB 기록이 배송(`deliveries`)이다 |
+| 집계 대상 편지 | 마일맵의 편지 수(`letterCount`), 핀, 상태 계산에 들어가는 편지([2절](#마일맵-상태-status)) |
+| 화면 코드 | `A01`, `C03` 같은 기획·디자인의 화면 번호 |
+
 ## 목차
 
+0. [용어](#용어)
 1. [공통 규칙](#1-공통-규칙)
 2. [시즌과 마일맵 상태](#2-시즌과-마일맵-상태)
 3. [API 한눈에](#3-api-한눈에)
@@ -24,9 +39,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 기준 주소 | `/api`. 프론트와 같은 도메인으로 부른다(Caddy가 `/api/*`만 백엔드로 보냄). CORS 없음 |
+| 기준 주소 | `/api`. 프론트와 같은 도메인으로 부른다(Caddy는 서버 앞에서 요청을 받는 웹서버로, `/api/*`만 백엔드로 보냄). CORS 없음 |
 | 인증 | 세션 쿠키 `session`. `POST /api/sessions`로 받는다. 세션이 필요한 API는 쿠키가 없거나 만료·강제 종료면 `401 NO_SESSION` |
 | 쿠키 속성 | `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, `Max-Age` 90일. 쿠키 값(토큰 원문)은 DB에 저장하지 않고 SHA-256 해시만 저장한다 |
+| 글자 수 | 본문 1,000자, 이름 20자 같은 제한은 UTF-16 기준으로 센다. 이모지 하나는 2자로 센다 |
 | 요청 본문 | JSON. 본문을 보낼 때는 `Content-Type: application/json`. 모르는 칸은 무시한다 |
 | 응답 시각 | 모든 시각은 ISO-8601 **KST 오프셋(`+09:00`)**이다. 예: `2026-12-25T00:00:00+09:00` |
 | 서버 시각 | 열기·닫기 판단은 모두 서버 시각으로 한다. 프론트는 응답의 `Date` 헤더로 서버 시각을 맞춘다 |
@@ -62,7 +78,7 @@
 | 대상 | `/api/`로 시작하는 `POST` · `PUT` · `PATCH` · `DELETE` |
 | 제외 | `GET` 전부, 받은 편지 열기 `POST /api/letters/{letterId}/open`(12/25 0시에 한꺼번에 여는 것을 막지 않으려고) |
 | 한도 | IP 하나당 1분(시계 기준 0초~59초)에 120번. 환경 변수 `RATE_LIMIT_WRITES_PER_MINUTE`로 바꾼다 |
-| IP | Caddy가 넣는 `X-Forwarded-For`의 첫 값 |
+| IP | 서버 앞 웹서버(Caddy)가 넣는 `X-Forwarded-For`의 첫 값 |
 | 세는 곳 | 백엔드 서버 메모리. 운영은 백엔드가 2개라 실제로는 요청이 어느 쪽으로 가느냐에 따라 최대 2배까지 통과할 수 있다 |
 
 ---
@@ -86,10 +102,10 @@
 |---|---|---|
 | `CLOSED` | 지금 ≥ 시즌 종료 | C08 시즌 종료 |
 | `COLLECTING` | 지금 < 열리는 시각 | C03 내 마일맵(카운트다운), C01 친구 마일맵 |
-| `OPENED` | 센 편지가 1통 이상이고 모두 열어 봄 | C07 다 본 후 |
+| `OPENED` | 집계 대상 편지가 1통 이상이고 모두 열어 봄 | C07 다 본 후 |
 | `READY_TO_OPEN` | 그 밖(편지가 0통이거나 안 연 편지가 남음) | C05 12/25 오픈. 0통이면 프론트가 `letterCount = 0`을 보고 「도착한 편지가 없어요」로 바꿈 |
 
-**센 편지** = 봉인(`SEALED`)됐고 주인이 숨기지 않은 편지. 쓰다 만 초안과 숨긴 편지는 핀, `letterCount`, `OPENED` 판단에서 모두 빠진다. (숨기기 API는 아직 없어서 지금은 봉인된 편지 = 센 편지다.)
+**집계 대상 편지** = 봉인(`SEALED`)됐고 주인이 숨기지 않은 편지. 쓰다 만 초안과 숨긴 편지는 핀, `letterCount`, `OPENED` 판단에서 모두 빠진다. (숨기기 API는 아직 없어서 지금은 봉인된 편지 = 집계 대상 편지다.)
 
 ---
 
@@ -249,10 +265,11 @@
 
 | 칸 | 내용 |
 |---|---|
+| `name` | **주인 이름**(「○○님의 마일맵」의 ○○). 마일맵 제목이 아니다 |
 | `status` | [마일맵 상태](#마일맵-상태-status) |
-| `letterCount` | 센 편지 수 |
+| `letterCount` | 집계 대상 편지 수 |
 | `ownerSigunguCode` | 주인 지역(도착지) |
-| `pins[]` | 센 편지마다 하나. 봉인한 순서대로 |
+| `pins[]` | 집계 대상 편지마다 하나. 봉인한 순서대로 |
 | `pins[].letterId` | **주인일 때만** 값이 있고 친구에게는 `null`(편지 열기는 주인만 하므로) |
 | `pins[].envelopeDesign` | 오브제 코드(`ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`, 누끼면 `PHOTO`). 고르지 않았으면 `null` |
 | `pins[].envelopeImageUrl` | 누끼 스티커 읽기 주소(5분). 없으면 `null` |
@@ -267,7 +284,7 @@
 
 ### 5) POST `/api/milemaps/sessions` 관리 링크로 주인 세션 받기
 
-쿠키를 잃은 주인(인스타 인앱을 껐다 켬 등)이 저장해 둔 관리 링크로 돌아올 때 부른다. 새 사용자를 만들지 않고 원래 주인에게 세션을 새로 준다.
+쿠키를 잃은 주인(인스타그램 등 앱 안 브라우저(인앱)를 껐다 켬 등)이 저장해 둔 관리 링크로 돌아올 때 부른다. 새 사용자를 만들지 않고 원래 주인에게 세션을 새로 준다.
 
 - 인증: 필요 없음 · 응답 `Cache-Control: no-store`
 - 토큰은 서버·프록시 접속 기록에 남지 않게 주소가 아니라 **본문**으로 받는다.
@@ -399,7 +416,7 @@
 | `content` | 본문. 볼 권한이 없으면 `null` |
 | `photo` | 본문 사진. 사진이 없거나 볼 권한이 없으면 `null`. `url`은 주소를 못 만들면 `null`, `layout`은 저장 안 했으면 `null` |
 | `departureSigunguCode` | 출발 지역. 없으면 `null` |
-| `status` | `DRAFT` 또는 `SEALED` |
+| `status` | `DRAFT` 또는 `SEALED`(마일맵의 `status`와 다른 값) |
 | `sealedAt` | 봉인 시각. 봉인 전이면 `null` |
 
 본문·사진을 볼 수 있는 사람
@@ -523,8 +540,8 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 
 | 칸 | 내용 |
 |---|---|
-| `recipientName` | 마일맵 이름(= 주인 이름) |
-| `hanmadi` | 크리스마스 편지에서는 항상 `null`(1:1 편지용 칸) |
+| `recipientName` | 받는 사람 = 주인 이름(마일맵 보기 응답의 `name`과 같은 값) |
+| `hanmadi` | 항상 `null`(1:1 편지에서 쓰는 짧은 문구 칸) |
 | `photo` | 사진이 없으면 `null`. `url`은 5분짜리 읽기 주소 |
 | `arrivalSigunguCode` | 도착 지역(주인 지역) |
 | `departedAt` | 봉인한 시각 |
@@ -659,7 +676,7 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 | 내용 | 영향 | 관련 |
 |---|---|---|
 | PATCH에서 `null`은 「그대로 둠」이라 `envelopeImageKey`를 비울 수 없음 | 누끼 스티커를 붙였다가 다른 오브제로 바꿔도 키가 남음. 프론트는 `envelopeDesign`이 `PHOTO`일 때만 누끼를 보여 줌 | 백엔드 수정 필요 |
-| 자동 저장(PATCH)도 쓰기 요청 한도에 들어감 | 한 사람이 1분에 약 40번 저장해서, 같은 IP에서 세 명이 같이 쓰면 429가 날 수 있음 | backend#70 |
+| 자동 저장(PATCH)도 쓰기 요청 한도에 들어감 | 한 사람이 1분에 약 40번 저장해서, 같은 IP에서 세 명이 같이 쓰면 429가 날 수 있음 | [backend#70](https://github.com/mile-ro/backend/issues/70) |
 | `GET /api/me`의 `draftLetterId`는 항상 `null` | 쓰던 초안은 `POST /api/letters`가 200으로 돌려줌 | |
 | 쓰던 초안을 돌려줄 때 `POST /api/letters` 본문의 값은 무시 | 값은 PATCH로 고침 | |
 | 숨기기 API 없음 | `hidden_at`은 있지만 지금은 채우는 API가 없음 | |
@@ -672,15 +689,15 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 
 | 날짜 | 변경 | PR |
 |---|---|---|
-| 12/5 | 사진 업로드 주소 발급·삭제도 12/25 0시 뒤에는 `409 MAILBOX_CLOSED` | backend#51 |
-| 12/5 | 업로드 주소 응답 이름을 `key`로 확정(누끼도 같은 API라 `photoKey`가 아님) | backend#51 |
-| 12/6 | **사진 붙이기 전용 `PUT /api/letters/{letterId}/photo` 없앰** → PATCH의 `photoKey`·`photoLayout`으로 붙임. `photoKey`는 이 편지 폴더 것만 받고 S3에 있는지 확인(`INVALID_PHOTO_KEY`, `PHOTO_NOT_UPLOADED`, `PHOTO_MISMATCH`) | backend#56, #60 |
-| 12/6 | 사진 읽기 주소 5분 | backend#56 |
-| 12/6 | 봉인·열기·편지 하나 보기의 시각을 KST 오프셋(`+09:00`)으로 | backend#53, #54, #55 |
-| 12/7 | Swagger 추가, 주소를 `/api` 아래로 | backend#59 |
-| 12/8 | 닉네임 다시 뽑기·임시 저장도 12/25 0시 뒤에는 `409 MAILBOX_CLOSED` | backend#64 |
-| 12/8 | 편지 하나 보기·열기 응답에 `Cache-Control: no-store` | backend#65 |
-| 12/8 | 쓰기 요청 IP당 1분 120번 제한(`429 TOO_MANY_REQUESTS`), 편지 열기는 제외 | backend#69 |
+| 12/5 | 사진 업로드 주소 발급·삭제도 12/25 0시 뒤에는 `409 MAILBOX_CLOSED` | [backend#51](https://github.com/mile-ro/backend/issues/51) |
+| 12/5 | 업로드 주소 응답 이름을 `key`로 확정(누끼도 같은 API라 `photoKey`가 아님) | [backend#51](https://github.com/mile-ro/backend/issues/51) |
+| 12/6 | **사진 붙이기 전용 `PUT /api/letters/{letterId}/photo` 없앰** → PATCH의 `photoKey`·`photoLayout`으로 붙임. `photoKey`는 이 편지 폴더 것만 받고 S3에 있는지 확인(`INVALID_PHOTO_KEY`, `PHOTO_NOT_UPLOADED`, `PHOTO_MISMATCH`) | [backend#56](https://github.com/mile-ro/backend/issues/56), [#60](https://github.com/mile-ro/backend/issues/60) |
+| 12/6 | 사진 읽기 주소 5분 | [backend#56](https://github.com/mile-ro/backend/issues/56) |
+| 12/6 | 봉인·열기·편지 하나 보기의 시각을 KST 오프셋(`+09:00`)으로 | [[backend#5](https://github.com/mile-ro/backend/issues/5)3](https://github.com/mile-ro/backend/issues/53), [#54](https://github.com/mile-ro/backend/issues/54), [#55](https://github.com/mile-ro/backend/issues/55) |
+| 12/7 | Swagger 추가, 주소를 `/api` 아래로 | [backend#59](https://github.com/mile-ro/backend/issues/59) |
+| 12/8 | 닉네임 다시 뽑기·임시 저장도 12/25 0시 뒤에는 `409 MAILBOX_CLOSED` | [backend#64](https://github.com/mile-ro/backend/issues/64) |
+| 12/8 | 편지 하나 보기·열기 응답에 `Cache-Control: no-store` | [backend#65](https://github.com/mile-ro/backend/issues/65) |
+| 12/8 | 쓰기 요청 IP당 1분 120번 제한(`429 TOO_MANY_REQUESTS`), 편지 열기는 제외 | [backend#69](https://github.com/mile-ro/backend/issues/69) |
 
 이 문서에 없는 API
 - 1:1 거리 편지(편지 상태 보기, 도착 시간 계산, 받을 지역 정하기, 캘린더 파일, 링크 재발급, 편지 목록, 링크로 편지 열기)와 이메일 인증(인증 메일 보내기, 인증 링크 확인)은 아직 만들지 않음. 개발할 때 이 문서에 추가함.

@@ -19,6 +19,8 @@
 
 ---
 
+<img src="https://raw.githubusercontent.com/mile-ro/.github/main/profile/preview.jpg" alt="마일로 앱 화면: 링크로 초대, 편지 쓰기, 오픈 카운트다운, 편지 열어보기" width="100%">
+
 ## 이렇게 써요
 
 | 1. 만들어요 | 2. 초대해요 | 3. 모여요 | 4. 열어요 |

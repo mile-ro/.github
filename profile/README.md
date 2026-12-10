@@ -1,4 +1,4 @@
-<div align="center">
+
 
 <img src="https://raw.githubusercontent.com/mile-ro/.github/main/profile/banner.svg" alt="마일로 milero" width="100%">
 
@@ -43,19 +43,8 @@
 
 ## 🏗 아키텍처
 
-```mermaid
-flowchart LR
-    U([브라우저]) -->|HTTPS| C[Caddy]
-    C -->|/api/*| B[backend<br/>Spring Boot]
-    C -->|그 외| F[frontend<br/>Next.js]
-    B --> P[(PostgreSQL)]
-    B -->|presigned URL 발급| S3[(S3 사진)]
-    B -->|편지 암호화| K[KMS]
-    U -.->|사진 직접 업로드| S3
-    A[Alloy] -->|지표| G[Grafana Cloud]
-    B -.->|/actuator/prometheus| A
-    C -.->|지표| A
-```
+<img width="2994" height="2428" alt="글자 +6 · 박스 패딩 +2px@1x" src="https://github.com/user-attachments/assets/71fd26f0-aac0-42eb-868a-b8d16e080d64" />
+<div align="center">
 
 - 한 대의 서버에서 Docker Compose로 Caddy, frontend, backend, PostgreSQL을 함께 운영합니다.
 - Caddy가 HTTPS를 맡고 `/api/*`는 backend로, 나머지는 frontend로 보냅니다.

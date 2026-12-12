@@ -1,6 +1,6 @@
-# 데이터 모델 (크리스마스 마일맵 MVP)
+# 데이터 모델 (크리스마스 마일섬 MVP)
 
-> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치(2026-12-09, `9e5ec00`)의 Flyway 마이그레이션 `V1`~`V6`와 JPA 엔티티. 엔티티가 표와 어긋나면 앱이 뜨지 않게 해뒀음(`ddl-auto=validate`).
+> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치(2026-12-09 `9e5ec00`, 닉네임 길이는 12/13 [backend#74](https://github.com/mile-ro/backend/pull/74))의 Flyway 마이그레이션 `V1`~`V6`와 JPA 엔티티. 엔티티가 표와 어긋나면 앱이 뜨지 않게 해뒀음(`ddl-auto=validate`).
 > DB는 PostgreSQL이며, 이 문서가 코드와 다르면 코드가 맞고, 이 문서를 고친다.
 > API에서 이 값들이 어떻게 오가는지는 [API 명세](api-spec.md)에 있다.
 
@@ -23,7 +23,7 @@
 |---|---|---|
 | `users` | 사용자 1명(가입 없이 만든 익명 사용자 포함) | 씀 |
 | `sessions` | 브라우저 하나의 로그인 상태(세션 쿠키) | 씀 |
-| `maps` | 마일맵 1개 | 씀 |
+| `maps` | 마일섬 1개 | 씀 |
 | `letters` | 편지 1통(초안 포함) | 씀 |
 | `deliveries` | 봉인된 편지 1통의 배송(누가, 어디로, 언제 받는지) | 씀 |
 | `archives` | 보관함에 담은 편지 | 안 씀(1:1용) |
@@ -34,11 +34,11 @@
 | 관계 | 내용 |
 |---|---|
 | `users` 1 : N `sessions` | 한 사람이 브라우저마다 세션을 가짐 |
-| `users` 1 : 0..1 `maps`(PERSONAL) | 개인 마일맵은 한 사람에 하나(`maps_one_personal_per_owner`) |
+| `users` 1 : 0..1 `maps`(PERSONAL) | 개인 마일섬은 한 사람에 하나(`maps_one_personal_per_owner`) |
 | `users` 1 : N `letters` | 보낸 사람(`sender_id`) |
-| `maps` 1 : N `letters` | 마일맵에 남긴 편지(`map_id`). 크리스마스 편지만 값이 있음 |
+| `maps` 1 : N `letters` | 마일섬에 남긴 편지(`map_id`). 크리스마스 편지만 값이 있음 |
 | `letters` 1 : 0..1 `deliveries` | 봉인하면 배송이 하나 생김(`letter_id` UNIQUE) |
-| `users` 1 : N `deliveries` | 받는 사람(`recipient_user_id`) = 마일맵 주인 |
+| `users` 1 : N `deliveries` | 받는 사람(`recipient_user_id`) = 마일섬 주인 |
 
 ```mermaid
 erDiagram
@@ -48,7 +48,7 @@ erDiagram
     users ||--o{ deliveries : "받는 사람 recipient_user_id"
     users ||--o{ archives : "보관(MVP 안 씀)"
     users ||--o{ email_verifications : "인증(MVP 안 씀)"
-    maps |o--o{ letters : "마일맵 편지 map_id"
+    maps |o--o{ letters : "마일섬 편지 map_id"
     letters ||--o| deliveries : "봉인하면 1개"
     letters ||--o{ archives : "(MVP 안 씀)"
     letters ||--o{ email_verifications : "(MVP 안 씀)"
@@ -124,7 +124,7 @@ erDiagram
     }
 ```
 
-`archives`, `email_verifications`는 MVP에서 쓰지 않는다. `letters.map_id`는 마일맵 편지(`type = 'MAILBOX'`)에만 값이 있다.
+`archives`, `email_verifications`는 MVP에서 쓰지 않는다. `letters.map_id`는 마일섬 편지(`type = 'MAILBOX'`)에만 값이 있다.
 
 ---
 
@@ -159,7 +159,7 @@ erDiagram
 - 인덱스: `sessions_user_id_idx (user_id)`.
 - 관리 링크로 되찾으면 원래 주인(`user_id`)에게 세션 줄이 하나 더 생긴다(새 사용자를 만들지 않음).
 
-### `maps` 마일맵
+### `maps` 마일섬
 
 | 칸 | 타입 | 필수 | 내용 |
 |---|---|---|---|
@@ -167,14 +167,14 @@ erDiagram
 | `public_id` | UUID | O | UNIQUE, 기본값 `gen_random_uuid()`. API의 `milemapId`, 공유 링크 `/c/{public_id}` |
 | `owner_user_id` | BIGINT | O | FK → `users`. 주인 |
 | `kind` | VARCHAR(10) | O | `PERSONAL` 또는 `PLACE`. MVP는 `PERSONAL`만 만듦(`PLACE`는 장소 우체통용 자리) |
-| `name` | VARCHAR(20) | O | 주인 이름(1~20자). 화면에는 「○○님의 마일맵」으로 보임 |
+| `name` | VARCHAR(20) | O | 주인 이름(1~20자). 화면에는 「○○의 마일섬」으로 보임 |
 | `home_sigungu_code` | CHAR(5) | O | 주인 지역(편지의 도착지) |
 | `manage_token_hash` | VARCHAR(64) | O | UNIQUE. 관리 링크 토큰 원문의 SHA-256. 새로 받으면 덮어씀 |
 | `opens_at` | TIMESTAMPTZ | O | 열리는 시각. 만든 해의 12/25 00:00 KST |
 | `created_at` | TIMESTAMPTZ | O | |
 
 - 제약: `CHECK (kind IN ('PERSONAL', 'PLACE'))`.
-- 인덱스: `maps_one_personal_per_owner` UNIQUE `(owner_user_id) WHERE kind = 'PERSONAL'` → 한 사람에 개인 마일맵 하나. 동시에 두 번 만들어도 DB가 하나만 받음(`409 MAILBOX_ALREADY_EXISTS`).
+- 인덱스: `maps_one_personal_per_owner` UNIQUE `(owner_user_id) WHERE kind = 'PERSONAL'` → 한 사람에 개인 마일섬 하나. 동시에 두 번 만들어도 DB가 하나만 받음(`409 MAILBOX_ALREADY_EXISTS`).
 - 상태(`COLLECTING` 등)와 편지 수는 저장하지 않고 계산한다([4절](#4-저장하지-않고-계산하는-값)).
 
 ### `letters` 편지
@@ -183,7 +183,7 @@ erDiagram
 |---|---|---|---|
 | `letter_id` | BIGINT | O | PK. API의 `letterId` |
 | `sender_id` | BIGINT | O | FK → `users`. 쓴 사람 |
-| `sender_nickname` | VARCHAR(20) | O | 서버가 풀(25개)에서 뽑은 닉네임 |
+| `sender_nickname` | VARCHAR(20) | O | 닉네임. 처음에는 서버가 풀(25개)에서 뽑고, 쓰는 사람이 다시 뽑거나 직접 적어 바꿀 수 있다. 앱은 1~10자만 받는다(칸 길이 20은 그대로) |
 | `hanmadi` | VARCHAR(100) | | 한마디(1:1 편지에서 쓰는 짧은 문구). 1:1 편지용이라 크리스마스 편지는 항상 비어 있음 |
 | `letter_data` | JSONB | | 본문·사진. **KMS 봉투 암호화**한 값([3절](#letter_data-본문사진-암호화)) |
 | `departure_sigungu_code` | CHAR(5) | | 출발 지역. 봉인할 때 필수 |
@@ -204,7 +204,7 @@ erDiagram
 |---|---|---|
 | (V1) | `CHECK (status IN ('DRAFT', 'SEALED'))` | |
 | (V2) | `CHECK (type IN ('DISTANCE', 'MAILBOX'))` | |
-| `letters_map_chk` | `CHECK ((type = 'MAILBOX') = (map_id IS NOT NULL))` | 크리스마스 편지면 마일맵이 꼭 있고, 1:1 편지면 없음 |
+| `letters_map_chk` | `CHECK ((type = 'MAILBOX') = (map_id IS NOT NULL))` | 크리스마스 편지면 마일섬이 꼭 있고, 1:1 편지면 없음 |
 | `letters_sealed_chk` | `CHECK ((status = 'SEALED') = (sealed_at IS NOT NULL))` | 봉인 상태와 봉인 시각이 늘 같이 있음 |
 | `letters_mailbox_data_chk` | `CHECK (type <> 'MAILBOX' OR letter_data IS NULL OR (letter_data ? 'v' AND letter_data ? 'ct'))` | 크리스마스 편지의 `letter_data`는 비었거나 암호화된 모양이어야 함. 평문이 실수로 들어가면 DB가 거절 |
 
@@ -213,9 +213,9 @@ erDiagram
 | 이름 | 내용 | 뜻 |
 |---|---|---|
 | `letters_sender_id_idx` | `(sender_id)` | 내가 쓴 편지 찾기 |
-| `letters_one_draft_per_map_uq` | UNIQUE `(sender_id, map_id) WHERE status = 'DRAFT' AND map_id IS NOT NULL` | 한 사람이 한 마일맵에 쓰는 초안은 하나. 봉인한 편지는 빠져서 봉인 뒤 또 쓸 수 있음 |
+| `letters_one_draft_per_map_uq` | UNIQUE `(sender_id, map_id) WHERE status = 'DRAFT' AND map_id IS NOT NULL` | 한 사람이 한 마일섬에 쓰는 초안은 하나. 봉인한 편지는 빠져서 봉인 뒤 또 쓸 수 있음 |
 
-- 닉네임은 같은 마일맵 안에서 안 겹치게 뽑지만, 풀(25개)을 다 쓰면 겹칠 수 있어서 고유 제약은 없다(V5에서 지움).
+- 닉네임은 같은 마일섬 안에서 안 겹치게 뽑지만, 풀(25개)을 다 쓰면 겹칠 수 있어서 고유 제약은 없다(V5에서 지움).
 - 상태 흐름: 초안 만들기 → `DRAFT` → 봉인 → `SEALED`(+ `deliveries` 한 줄). 봉인 뒤에는 고칠 수 없다.
 
 ### `deliveries` 배송
@@ -224,7 +224,7 @@ erDiagram
 |---|---|---|---|
 | `delivery_id` | BIGINT | O | PK |
 | `letter_id` | BIGINT | O | FK → `letters`, UNIQUE(편지 하나에 배송 하나) |
-| `recipient_user_id` | BIGINT | O | FK → `users`. 받는 사람 = 마일맵 주인 |
+| `recipient_user_id` | BIGINT | O | FK → `users`. 받는 사람 = 마일섬 주인 |
 | `arrival_sigungu_code` | CHAR(5) | | 도착 지역 = 봉인할 때의 `maps.home_sigungu_code` |
 | `arrived_at` | TIMESTAMPTZ | O | 도착 시각 = `maps.opens_at`(12/25 00:00 KST) |
 | `created_at` | TIMESTAMPTZ | O | 봉인 시각 |
@@ -277,7 +277,7 @@ erDiagram
 
 | 칸 | 내용 |
 |---|---|
-| `design` | 오브제 코드. 프론트 값: `ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`, 누끼 스티커면 `PHOTO` |
+| `design` | 오브제 코드. 프론트 값: 마일로 옷 `MILO_ELF`, `MILO_SANTA`, `MILO_SNOWMAN`, `MILO_REINDEER`, `MILO_BUNGEO`(12/12부터). 예전 값 `MILO`, `ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`, 누끼 스티커 `PHOTO`는 이미 저장된 편지에만 있다 |
 | `decoration` | 스티커 꾸미기. `stickers[]`만, 50개 이하, 전체 16KB 이하. `scale`(기본 1), `rotation`(기본 0)은 생략 가능. 지금 프론트는 쓰지 않음 |
 | `envelopeImageKey` | 누끼 스티커 이미지의 S3 키. 테두리·크기·회전은 이미지에 구워져 있음 |
 
@@ -317,10 +317,10 @@ DB에 들어가는 값
 
 | 값 | 계산 |
 |---|---|
-| 집계 대상 편지 | 그 마일맵의 `letters` 중 `status = 'SEALED'`이고 `hidden_at IS NULL` |
+| 집계 대상 편지 | 그 마일섬의 `letters` 중 `status = 'SEALED'`이고 `hidden_at IS NULL` |
 | `letterCount` | 집계 대상 편지 수 |
 | 핀 순서 | 집계 대상 편지를 `sealed_at`, `letter_id` 오름차순 |
-| 마일맵 상태 `status` | 위에서부터: `CLOSED`(지금 ≥ 다음 해 1/1 00:00 KST) → `COLLECTING`(지금 < `opens_at`) → `OPENED`(집계 대상 편지 1통 이상이고 모두 `first_opened_at` 있음) → `READY_TO_OPEN` |
+| 마일섬 상태 `status` | 위에서부터: `CLOSED`(지금 ≥ 다음 해 1/1 00:00 KST) → `COLLECTING`(지금 < `opens_at`) → `OPENED`(집계 대상 편지 1통 이상이고 모두 `first_opened_at` 있음) → `READY_TO_OPEN` |
 | 편지를 쓸 수 있는지 | 지금 < `maps.opens_at` |
 | 받은 편지를 열 수 있는지 | 지금 ≥ `deliveries.arrived_at`이고 내가 `recipient_user_id` |
 
@@ -375,6 +375,6 @@ DB에 들어가는 값
 | V3 `indexes` | 12/4 | FK 조회용 인덱스 `letters_sender_id_idx`, `deliveries_recipient_user_id_idx`, `sessions_user_id_idx` |
 | V4 `letter_data_shape` | 12/4 | `letters_mailbox_data_chk`(크리스마스 편지 본문은 암호화된 모양만) |
 | V5 `drop_map_nickname_unique` | 12/4 | `letters_map_nickname_uq` 삭제(닉네임 풀을 다 쓰면 겹칠 수 있어서) |
-| V6 `one_draft_per_map` | 12/4 | `letters_one_draft_per_map_uq`(한 마일맵에 한 사람 초안 하나) |
+| V6 `one_draft_per_map` | 12/4 | `letters_one_draft_per_map_uq`(한 마일섬에 한 사람 초안 하나) |
 
 backend `docs/milemap-spec.md`의 데이터 모델 부분은 V2까지만 담고 있어서, V3~V6(특히 V5에서 지운 닉네임 고유 인덱스)이 빠져 있다. 최신은 이 문서다.

@@ -1,6 +1,6 @@
-# API 명세 (크리스마스 마일맵 MVP)
+# API 명세 (크리스마스 마일섬 MVP)
 
-> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치 코드(2026-12-09, `9e5ec00`). 코드와 이 문서가 다르면 코드가 맞고, 이 문서를 고친다.
+> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치 코드(2026-12-09 `9e5ec00` + 12/13 [backend#74](https://github.com/mile-ro/backend/pull/74) 닉네임 직접 입력), 프론트 값은 [frontend](https://github.com/mile-ro/frontend) `dev`(2026-12-12, `cb8c70b`). 코드와 이 문서가 다르면 코드가 맞고, 이 문서를 고친다.
 > 범위: 지금 실제로 돌아가는 API 14개. 1:1 거리 편지와 이메일 인증 API는 아직 만들지 않았고, 추후 개발하며 추가할 예정.
 > 데이터가 어디에 어떻게 저장되는지는 [데이터 모델](data-model.md)에 있음.
 
@@ -8,25 +8,25 @@
 
 | 말 | 뜻 |
 |---|---|
-| 마일맵 | 크리스마스 편지를 받는 사람(주인)의 지도. 코드 이름은 `MAILBOX`(`hasMailbox`, `MAILBOX_CLOSED`, `type = 'MAILBOX'`)이고 모두 마일맵을 가리킨다 |
-| 주인 / 친구 | 마일맵을 만든 사람 / 편지를 써서 보내는 사람 |
-| 핀 | 마일맵 지도 위에 보이는 편지 1통의 표시 |
-| 봉투 · 오브제 | 봉투(`envelope`)는 핀에 보이는 편지의 겉모습이다. 오브제는 그중 고르는 모양(`ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`) |
-| 누끼 스티커 | 사진에서 배경을 오려 낸 이미지를 봉투 모양으로 쓰는 것(`PHOTO`) |
-| 봉인 | 쓴 편지를 확정해 마일맵에 보내는 것. 봉인하면 고칠 수 없다 |
+| 마일섬 | 크리스마스 편지를 받는 사람(주인)의 지도. 12/12에 화면 이름이 「마일맵」에서 「마일섬」으로 바뀌었다([frontend#105](https://github.com/mile-ro/frontend/pull/105)). 코드 이름은 그대로 `milemap`(`milemapId`, `/api/milemaps`)과 `MAILBOX`(`hasMailbox`, `MAILBOX_CLOSED`, `type = 'MAILBOX'`)이고 모두 마일섬을 가리킨다. 서버 오류 메시지에는 아직 「마일맵」이 남아 있다 |
+| 주인 / 친구 | 마일섬을 만든 사람 / 편지를 써서 보내는 사람 |
+| 핀 | 마일섬 지도 위에 보이는 편지 1통의 표시 |
+| 봉투 · 오브제 | 봉투(`envelope`)는 핀에 보이는 편지의 겉모습이다. 오브제는 그중 고르는 모양으로, 12/12부터 3D 마일로 옷 5개(`MILO_ELF`(기본), `MILO_SANTA`, `MILO_SNOWMAN`, `MILO_REINDEER`, `MILO_BUNGEO`)를 고른다([frontend#103](https://github.com/mile-ro/frontend/pull/103)). 예전 오브제(`MILO`, `ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`)는 이미 그 값으로 저장된 편지를 그릴 때만 쓴다 |
+| 누끼 스티커 | 사진에서 배경을 오려 낸 이미지를 봉투 모양으로 쓰는 것(`PHOTO`). 12/12부터 프론트에서 만들기를 잠시 뺐다(서버 기능은 그대로) |
+| 봉인 | 쓴 편지를 확정해 마일섬에 보내는 것. 봉인하면 고칠 수 없다 |
 | 도착 · 배송 | 봉인한 편지는 12/25 0시에 주인에게 도착한다. 도착 시각과 받는 사람을 적어 두는 DB 기록이 배송(`deliveries`)이다 |
-| 집계 대상 편지 | 마일맵의 편지 수(`letterCount`), 핀, 상태 계산에 들어가는 편지([2절](#마일맵-상태-status)) |
+| 집계 대상 편지 | 마일섬의 편지 수(`letterCount`), 핀, 상태 계산에 들어가는 편지([2절](#마일섬-상태-status)) |
 | 화면 코드 | `A01`, `C03` 같은 기획·디자인의 화면 번호 |
 
 ## 목차
 
 0. [용어](#용어)
 1. [공통 규칙](#1-공통-규칙)
-2. [시즌과 마일맵 상태](#2-시즌과-마일맵-상태)
+2. [시즌과 마일섬 상태](#2-시즌과-마일섬-상태)
 3. [API 한눈에](#3-api-한눈에)
 4. [화면 ↔ API](#4-화면--api)
 5. [세션 · 사용자](#5-세션--사용자)
-6. [마일맵](#6-마일맵)
+6. [마일섬](#6-마일섬)
 7. [편지](#7-편지)
 8. [사진](#8-사진)
 9. [에러 코드 전체](#9-에러-코드-전체)
@@ -46,7 +46,7 @@
 | 요청 본문 | JSON. 본문을 보낼 때는 `Content-Type: application/json`. 모르는 칸은 무시한다 |
 | 응답 시각 | 모든 시각은 ISO-8601 **KST 오프셋(`+09:00`)**이다. 예: `2026-12-25T00:00:00+09:00` |
 | 서버 시각 | 열기·닫기 판단은 모두 서버 시각으로 한다. 프론트는 응답의 `Date` 헤더로 서버 시각을 맞춘다 |
-| ID | 마일맵 ID `milemapId`는 UUID(`maps.public_id`), 편지 ID `letterId`는 숫자다. 마일맵 내부 번호(`map_id`)는 밖으로 내보내지 않는다 |
+| ID | 마일섬 ID `milemapId`는 UUID(`maps.public_id`), 편지 ID `letterId`는 숫자다. 마일섬 내부 번호(`map_id`)는 밖으로 내보내지 않는다 |
 | 링크 | 공유 링크 `https://milero.kr/c/{milemapId}`, 관리 링크 `https://milero.kr/m/{관리 토큰}`. 앞부분은 환경 변수 `SHARE_LINK_URL_PREFIX`, `MANAGE_LINK_URL_PREFIX`로 바꿀 수 있다 |
 | 캐시 | 사람마다 다르거나 토큰·본문·사진 주소가 실리는 응답은 `Cache-Control: no-store`(API별로 적었다) |
 | 사진 주소 | 응답의 사진·누끼 주소는 S3 비공개 버킷의 **5분짜리** 읽기 주소(presigned GET)이다. 만료되면 그 API를 다시 부른다 |
@@ -83,25 +83,25 @@
 
 ---
 
-## 2. 시즌과 마일맵 상태
+## 2. 시즌과 마일섬 상태
 
 ### 시즌 (서버 고정값, KST)
 
 | 이름 | 값 |
 |---|---|
-| 마일맵을 만들 수 있는 기간 | 12/1 00:00 ~ 12/24 23:59:59. 그 밖에는 `403 SEASON_CLOSED` |
-| 열리는 시각 `opensAt` | 그해 12/25 00:00. 마일맵을 만들 때 저장한다 |
+| 마일섬을 만들 수 있는 기간 | 12/1 00:00 ~ 12/24 23:59:59. 그 밖에는 `403 SEASON_CLOSED` |
+| 열리는 시각 `opensAt` | 그해 12/25 00:00. 마일섬을 만들 때 저장한다 |
 | 편지를 쓸 수 있는 기간 | 열리는 시각 전까지. 그 뒤에는 쓰기·고치기·봉인이 모두 `409 MAILBOX_CLOSED` |
 | 시즌 종료 | 열린 해의 다음 해 1/1 00:00 (= 12/31 24시) |
 
-### 마일맵 상태 `status`
+### 마일섬 상태 `status`
 
 저장하지 않고 부를 때마다 계산한다. 위에서부터 먼저 맞는 것을 쓴다.
 
 | 상태 | 조건 | 화면 |
 |---|---|---|
 | `CLOSED` | 지금 ≥ 시즌 종료 | C08 시즌 종료 |
-| `COLLECTING` | 지금 < 열리는 시각 | C03 내 마일맵(카운트다운), C01 친구 마일맵 |
+| `COLLECTING` | 지금 < 열리는 시각 | C03 내 마일섬(카운트다운), C01 친구 마일섬 |
 | `OPENED` | 집계 대상 편지가 1통 이상이고 모두 열어 봄 | C07 다 본 후 |
 | `READY_TO_OPEN` | 그 밖(편지가 0통이거나 안 연 편지가 남음) | C05 12/25 오픈. 0통이면 프론트가 `letterCount = 0`을 보고 「도착한 편지가 없어요」로 바꿈 |
 
@@ -115,8 +115,8 @@
 |---|---|---|---|---|---|
 | 1 | POST | `/api/sessions` | 세션 만들기 | 필요 없음 | 201 / 200 |
 | 2 | GET | `/api/me` | 내 상태 보기 | 세션 필요 | 200 |
-| 3 | POST | `/api/milemaps` | 마일맵 만들기 | 세션 필요 | 201 |
-| 4 | GET | `/api/milemaps/{milemapId}` | 마일맵 보기 | 선택(있으면 주인 판단) | 200 |
+| 3 | POST | `/api/milemaps` | 마일섬 만들기 | 세션 필요 | 201 |
+| 4 | GET | `/api/milemaps/{milemapId}` | 마일섬 보기 | 선택(있으면 주인 판단) | 200 |
 | 5 | POST | `/api/milemaps/sessions` | 관리 링크로 주인 세션 받기 | 필요 없음 | 200 |
 | 6 | POST | `/api/milemaps/{milemapId}/manage-link` | 관리 링크 새로 받기 | 세션 필요 | 201 |
 | 7 | POST | `/api/letters` | 편지 초안 만들기 | 세션 필요 | 201 / 200 |
@@ -134,15 +134,15 @@
 
 | 화면 | 부르는 API |
 |---|---|
-| A01 랜딩 | `GET /api/me`(401이면 처음 온 사람), 「내 마일맵 만들기」에서 `POST /api/sessions` |
+| A01 랜딩 | `GET /api/me`(401이면 처음 온 사람), 「내 마일섬 만들기」에서 `POST /api/sessions` |
 | A02 이름 · A07 내 위치(주인) | 없음(입력만. 위치는 기기 안에서 시군구 코드로 바꿈) |
 | C00 관리 링크 저장 | `POST /api/milemaps`(응답의 `manageUrl`을 보여 줌) |
-| C03 내 마일맵 | `GET /api/milemaps/{milemapId}` |
+| C03 내 마일섬 | `GET /api/milemaps/{milemapId}` |
 | C03-m · C03-n · C07 관리 링크 | `POST /api/milemaps/{milemapId}/manage-link` |
-| C01 친구 마일맵 | `GET /api/milemaps/{milemapId}`, 「편지 쓰기」에서 `POST /api/sessions` |
-| C02 편지 쓰기 | `POST /api/letters` → `GET /api/letters/{letterId}`(이어 쓰기), `PATCH`(자동 저장), `POST …/nickname`, 사진 3단계, `DELETE …/photo` |
-| A03 오브제 고르기 | `PATCH /api/letters/{letterId}` `{ envelopeDesign }` |
-| A03-b 누끼 스티커 | `POST …/photo/upload-url`(`ENVELOPE_IMAGE`) → S3 `PUT` → `PATCH` `{ envelopeImageKey, envelopeDesign: "PHOTO" }` |
+| C01 친구 마일섬 | `GET /api/milemaps/{milemapId}`, 「편지 쓰기」에서 `POST /api/sessions` |
+| C02 편지 쓰기 | `POST /api/letters` → `GET /api/letters/{letterId}`(이어 쓰기), `PATCH`(자동 저장, 직접 적은 닉네임), `POST …/nickname`, 사진 3단계, `DELETE …/photo` |
+| A03 오브제 고르기(마일로 옷 고르기) | `PATCH /api/letters/{letterId}` `{ envelopeDesign }`(`MILO_*`) |
+| A03-b 누끼 스티커(지금 프론트에서 뺌) | `POST …/photo/upload-url`(`ENVELOPE_IMAGE`) → S3 `PUT` → `PATCH` `{ envelopeImageKey, envelopeDesign: "PHOTO" }` |
 | A07 출발 위치(방문자) | `PATCH /api/letters/{letterId}` `{ sigunguCode }` |
 | A08 봉인 확인 | `GET /api/letters/{letterId}`(요약), `POST /api/letters/{letterId}/seal` |
 | C05 · C07 · C08 | `GET /api/milemaps/{milemapId}`(`status`로 화면 선택) |
@@ -155,7 +155,7 @@
 
 ### 1) POST `/api/sessions` 세션 만들기
 
-처음 온 사람에게 익명 사용자와 세션 쿠키를 만들어 준다. 가입 없이 「이 브라우저 = 사용자 N번」으로 알아보려는 것이다. 마일맵 만들기, 편지 쓰기처럼 세션이 필요한 API보다 먼저 부른다.
+처음 온 사람에게 익명 사용자와 세션 쿠키를 만들어 준다. 가입 없이 「이 브라우저 = 사용자 N번」으로 알아보려는 것이다. 마일섬 만들기, 편지 쓰기처럼 세션이 필요한 API보다 먼저 부른다.
 
 - 인증: 필요 없음
 - 요청: 본문 없음
@@ -170,7 +170,7 @@
 
 ### 2) GET `/api/me` 내 상태 보기
 
-앱에 들어왔을 때 어느 화면으로 보낼지 정하는 데 필요한 것만 준다. 마일맵 내용은 「마일맵 보기」에서 받는다.
+앱에 들어왔을 때 어느 화면으로 보낼지 정하는 데 필요한 것만 준다. 마일섬 내용은 「마일섬 보기」에서 받는다.
 
 - 인증: 세션 필요 · 응답 `Cache-Control: no-store`
 
@@ -181,7 +181,7 @@
 
 | 칸 | 타입 | 내용 |
 |---|---|---|
-| `milemapId` | UUID \| null | 내가 만든 마일맵. 없으면 `null` |
+| `milemapId` | UUID \| null | 내가 만든 마일섬. 없으면 `null` |
 | `hasMailbox` | boolean | `milemapId != null`과 같음 |
 | `draftLetterId` | number \| null | **지금은 항상 `null`**. 쓰던 초안은 `POST /api/letters`가 200으로 돌려줘서 여기서 따로 주지 않는다 |
 | `emailVerified` | boolean | 이메일 인증을 마쳤는지. MVP에서는 항상 `false` |
@@ -192,9 +192,9 @@
 
 ---
 
-## 6. 마일맵
+## 6. 마일섬
 
-### 3) POST `/api/milemaps` 마일맵 만들기
+### 3) POST `/api/milemaps` 마일섬 만들기
 
 크리스마스 편지를 받을 내 지도를 만든다. 만들면 친구에게 뿌릴 공유 링크와 나만 쓰는 관리 링크가 생긴다.
 
@@ -208,7 +208,7 @@
 
 | 칸 | 필수 | 규칙 |
 |---|---|---|
-| `name` | O | 1~20자, 공백만은 안 됨, 제어문자(NUL 등) 안 됨. 「○○님의 마일맵」은 프론트가 붙인다 |
+| `name` | O | 1~20자, 공백만은 안 됨, 제어문자(NUL 등) 안 됨. 「○○의 마일섬」은 프론트가 붙인다 |
 | `sigunguCode` | O | 시군구 코드 5자리(목록에 있는 코드). 좌표는 받지 않는다 |
 
 응답 `201`
@@ -230,13 +230,13 @@
 | 400 | `INVALID_REQUEST` | 이름이 비었거나 20자 초과이거나 제어문자가 있음 |
 | 403 | `SEASON_CLOSED` | 만들 수 있는 기간이 아님 |
 | 400 | `INVALID_LOCATION` | 시군구 코드가 없거나 목록에 없는 코드 |
-| 409 | `MAILBOX_ALREADY_EXISTS` | 이미 내 마일맵이 있음(동시에 두 번 보내도 DB가 하나만 받음) |
+| 409 | `MAILBOX_ALREADY_EXISTS` | 이미 내 마일섬이 있음(동시에 두 번 보내도 DB가 하나만 받음) |
 
 판정 순서: 위 표 순서(401 → 400 이름 → 403 → 400 지역 → 409).
 
-### 4) GET `/api/milemaps/{milemapId}` 마일맵 보기
+### 4) GET `/api/milemaps/{milemapId}` 마일섬 보기
 
-주인과 친구가 **같은 주소**를 쓴다. 쿠키가 그 마일맵 주인 것이면 주인 화면, 아니면 친구 화면이다.
+주인과 친구가 **같은 주소**를 쓴다. 쿠키가 그 마일섬 주인 것이면 주인 화면, 아니면 친구 화면이다.
 
 - 인증: 선택. 쿠키가 없거나 만료여도 401이 아니라 친구로 본다 · 응답 `Cache-Control: no-store`
 
@@ -252,7 +252,7 @@
     {
       "letterId": 12,
       "senderNickname": "커비",
-      "envelopeDesign": "TREE",
+      "envelopeDesign": "MILO_SANTA",
       "envelopeImageUrl": null,
       "departureSigunguCode": "26350",
       "departedAt": "2026-12-03T21:10:00+09:00"
@@ -265,13 +265,13 @@
 
 | 칸 | 내용 |
 |---|---|
-| `name` | **주인 이름**(「○○님의 마일맵」의 ○○). 마일맵 제목이 아니다 |
-| `status` | [마일맵 상태](#마일맵-상태-status) |
+| `name` | **주인 이름**(「○○의 마일섬」의 ○○). 마일섬 제목이 아니다 |
+| `status` | [마일섬 상태](#마일섬-상태-status) |
 | `letterCount` | 집계 대상 편지 수 |
 | `ownerSigunguCode` | 주인 지역(도착지) |
 | `pins[]` | 집계 대상 편지마다 하나. 봉인한 순서대로 |
 | `pins[].letterId` | **주인일 때만** 값이 있고 친구에게는 `null`(편지 열기는 주인만 하므로) |
-| `pins[].envelopeDesign` | 오브제 코드(`ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`, 누끼면 `PHOTO`). 고르지 않았으면 `null` |
+| `pins[].envelopeDesign` | 오브제 코드(마일로 옷 `MILO_*`, 예전 오브제 `MILO`·`ENVELOPE`·`BUNGEOPPANG`·`TREE`·`GIFT`, 누끼면 `PHOTO`). 고르지 않았으면 `null`(프론트는 기본 마일로 `MILO_ELF`로 그림) |
 | `pins[].envelopeImageUrl` | 누끼 스티커 읽기 주소(5분). 없으면 `null` |
 | `pins[].departureSigunguCode` | 출발 지역 |
 | `pins[].departedAt` | 봉인한 시각 |
@@ -280,7 +280,7 @@
 
 | 상태 | code | 의미 |
 |---|---|---|
-| 404 | `MAILBOX_NOT_FOUND` | 없는 마일맵. UUID 모양이 아닌 ID도 같음 |
+| 404 | `MAILBOX_NOT_FOUND` | 없는 마일섬. UUID 모양이 아닌 ID도 같음 |
 
 ### 5) POST `/api/milemaps/sessions` 관리 링크로 주인 세션 받기
 
@@ -294,7 +294,7 @@
 { "token": "<관리 링크의 토큰>" }
 ```
 
-응답 `200` + `Set-Cookie`(그 마일맵 주인의 세션. 이미 다른 쿠키가 있어도 덮어씀)
+응답 `200` + `Set-Cookie`(그 마일섬 주인의 세션. 이미 다른 쿠키가 있어도 덮어씀)
 ```json
 { "milemapId": "3f2a8c1e-7b1d-4c2e-9a0f-1b2c3d4e5f60" }
 ```
@@ -322,8 +322,8 @@
 | 상태 | code | 의미 |
 |---|---|---|
 | 401 | `NO_SESSION` | 세션 없음 |
-| 404 | `MAILBOX_NOT_FOUND` | 없는 마일맵. UUID 모양이 아닌 ID도 같음 |
-| 403 | `NOT_MAILBOX_OWNER` | 쿠키가 이 마일맵 주인이 아님 |
+| 404 | `MAILBOX_NOT_FOUND` | 없는 마일섬. UUID 모양이 아닌 ID도 같음 |
+| 403 | `NOT_MAILBOX_OWNER` | 쿠키가 이 마일섬 주인이 아님 |
 
 판정 순서: 401 → 404 → 403.
 
@@ -340,18 +340,18 @@
 | 0 | 401 | `NO_SESSION` | 세션 없음 |
 | 1 | 404 | `LETTER_NOT_FOUND` | 없는 편지 |
 | 2 | 403 | `NOT_LETTER_OWNER` | 내가 쓴 편지가 아님(쿠키를 잃고 새 세션이 된 경우도 여기) |
-| 3 | 404 | `LETTER_NOT_FOUND` | 마일맵이 없는 편지(1:1 편지. MVP에서는 만들 수 없음) |
+| 3 | 404 | `LETTER_NOT_FOUND` | 마일섬이 없는 편지(1:1 편지. MVP에서는 만들 수 없음) |
 | 4 | 409 | `ALREADY_SEALED` | 이미 봉인된 편지 |
-| 5 | 409 | `MAILBOX_CLOSED` | 마일맵이 열리는 시각(12/25 0시)이 지남 |
+| 5 | 409 | `MAILBOX_CLOSED` | 마일섬이 열리는 시각(12/25 0시)이 지남 |
 | 6 | 400 | (API별) | 값 검증 |
 
 ### 7) POST `/api/letters` 편지 초안 만들기
 
-친구가 C02(편지 쓰기)에 들어가는 순간 한 번 부른다. 닉네임은 서버가 뽑아 준다.
+친구가 C02(편지 쓰기)에 들어가는 순간 한 번 부른다. 닉네임은 서버가 뽑아 준다. 친구는 이 이름을 [다시 뽑거나](#10-post-apilettersletteridnickname-닉네임-다시-뽑기) [직접 적은 이름](#9-patch-apilettersletterid-편지-임시-저장)으로 바꿀 수 있다.
 
 - 인증: 세션 필요
-- 같은 사람이 같은 마일맵에 쓰던 초안이 있으면 새로 만들지 않고 **그 초안을 `200`으로** 돌려준다(새로 만들면 `201`). 초안은 마일맵마다 한 사람에 하나이다(동시에 두 번 불러도 DB가 하나만 둠).
-- 봉인한 뒤에는 같은 마일맵에 또 쓸 수 있다. 편지 수 제한은 없다.
+- 같은 사람이 같은 마일섬에 쓰던 초안이 있으면 새로 만들지 않고 **그 초안을 `200`으로** 돌려준다(새로 만들면 `201`). 초안은 마일섬마다 한 사람에 하나이다(동시에 두 번 불러도 DB가 하나만 둠).
+- 봉인한 뒤에는 같은 마일섬에 또 쓸 수 있다. 편지 수 제한은 없다.
 
 요청 (본문 전체를 생략해도 되지만 `milemapId`가 없으면 403)
 ```json
@@ -360,7 +360,7 @@
 
 | 칸 | 필수 | 규칙 |
 |---|---|---|
-| `milemapId` | O | 편지를 남길 마일맵 |
+| `milemapId` | O | 편지를 남길 마일섬 |
 | `envelopeDesign` | | 30자 이하. 새로 만들 때만 저장 |
 | `envelopeDecoration` | | JSON 객체, 16KB 이하. 새로 만들 때만 저장 |
 | `content` | | 본문 1,000자 이하. 새로 만들 때만 저장(암호화) |
@@ -372,7 +372,7 @@
 { "letterId": 12, "senderNickname": "커비" }
 ```
 - 닉네임 풀(25개): 커비, 소니, 미니, 감자, 신지, 에디, 카일, 카티, 해나, 훈, 데이빗, 미아, 옴마, 감야, 우찬, 카본, 상현, 지니, 뚜뚜, 쳇쳇, 스카이, 테리, 도리, 로보, 아크.
-- 같은 마일맵에서 아직 안 쓰인 이름(초안 포함) 중 무작위로 뽑는다. 풀을 다 쓰면(26통째부터) 쓰인 이름에서 다시 뽑아 이름이 겹칠 수 있다(번호는 붙이지 않음). 여러 명이 동시에 만들면 풀이 남아 있어도 겹칠 수 있다.
+- 같은 마일섬에서 아직 안 쓰인 이름(초안 포함) 중 무작위로 뽑는다. 풀을 다 쓰면(26통째부터) 쓰인 이름에서 다시 뽑아 이름이 겹칠 수 있다(번호는 붙이지 않음). 여러 명이 동시에 만들면 풀이 남아 있어도 겹칠 수 있다.
 
 | 상태 | code | 의미 |
 |---|---|---|
@@ -380,9 +380,9 @@
 | 400 | `INVALID_REQUEST` | `envelopeDesign` 30자 초과, `content` 1,000자 초과, 깨진 JSON |
 | 403 | `DISTANCE_LETTER_CLOSED` | `milemapId` 없이 만듦(1:1 편지는 아직 못 씀) |
 | 400 | `INVALID_ENVELOPE_DECORATION` | `envelopeDecoration`이 객체가 아니거나 16KB 초과 |
-| 404 | `MAILBOX_NOT_FOUND` | 없는 마일맵. UUID 모양이 아닌 ID도 같음 |
-| 403 | `MAILBOX_OWNER_CANNOT_WRITE` | 주인이 자기 마일맵에 씀 |
-| 409 | `MAILBOX_CLOSED` | 12/25 0시가 지나 닫힌 마일맵 |
+| 404 | `MAILBOX_NOT_FOUND` | 없는 마일섬. UUID 모양이 아닌 ID도 같음 |
+| 403 | `MAILBOX_OWNER_CANNOT_WRITE` | 주인이 자기 마일섬에 씀 |
+| 409 | `MAILBOX_CLOSED` | 12/25 0시가 지나 닫힌 마일섬 |
 
 판정 순서: 위 표 순서. 다 통과하면 쓰던 초안(200) 또는 새 초안(201).
 
@@ -416,17 +416,17 @@
 | `content` | 본문. 볼 권한이 없으면 `null` |
 | `photo` | 본문 사진. 사진이 없거나 볼 권한이 없으면 `null`. `url`은 주소를 못 만들면 `null`, `layout`은 저장 안 했으면 `null` |
 | `departureSigunguCode` | 출발 지역. 없으면 `null` |
-| `status` | `DRAFT` 또는 `SEALED`(마일맵의 `status`와 다른 값) |
+| `status` | `DRAFT` 또는 `SEALED`(마일섬의 `status`와 다른 값) |
 | `sealedAt` | 봉인 시각. 봉인 전이면 `null` |
 
 본문·사진을 볼 수 있는 사람
 - **쓴 사람**: 언제나 본다.
-- **받는 사람(마일맵 주인)**: 도착(12/25 0시) 뒤에만 본다. 그 전에는 `content`, `photo`가 `null`이다.
+- **받는 사람(마일섬 주인)**: 도착(12/25 0시) 뒤에만 본다. 그 전에는 `content`, `photo`가 `null`이다.
 
 | 상태 | code | 의미 |
 |---|---|---|
 | 401 | `NO_SESSION` | 세션 없음 |
-| 404 | `LETTER_NOT_FOUND` | 없는 편지, 또는 마일맵이 없는 1:1 편지 |
+| 404 | `LETTER_NOT_FOUND` | 없는 편지, 또는 마일섬이 없는 1:1 편지 |
 | 403 | `NOT_LETTER_OWNER` | 쓴 사람도 받는 사람도 아님 |
 
 판정 순서: 401 → 404 → 403.
@@ -444,10 +444,11 @@
   "content": "혜지야 메리 크리스마스!",
   "photoLayout": { "x": 0.1, "y": 0.2, "scale": 1.2 },
   "photoKey": "letters/12/photo/0b6f3c1a-2d4e-4f5a-8b9c-0d1e2f3a4b5c.jpg",
-  "envelopeDesign": "TREE",
+  "envelopeDesign": "MILO_SANTA",
   "envelopeDecoration": { "stickers": [ { "key": "star", "x": 0.4, "y": 0.2, "scale": 1, "rotation": 0 } ] },
   "envelopeImageKey": "letters/12/envelope/7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d.png",
-  "sigunguCode": "26350"
+  "sigunguCode": "26350",
+  "senderNickname": "산타할아버지"
 }
 ```
 
@@ -456,10 +457,11 @@
 | `content` | 1,000자 이하 | `letter_data`(암호화) |
 | `photoLayout` | `{ x, y, scale }` 딱 세 칸, 모두 숫자(절댓값 1,000,000 이하) | `letter_data`(암호화) |
 | `photoKey` | 본문 사진 키. [사진 올리기](#13-post-apilettersletteridphotoupload-url-사진-올릴-주소-받기) 응답의 `key`. 이 편지의 `letters/{letterId}/photo/` 폴더 것만 받고, S3에 실제로 올라가 있어야 함 | `letter_data`(암호화) |
-| `envelopeDesign` | 영문·숫자·`_`·`-` 1~30자. 프론트 값: `ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`, 누끼면 `PHOTO` | `envelope`(평문) |
+| `envelopeDesign` | 영문·숫자·`_`·`-` 1~30자. 프론트 값: 마일로 옷 `MILO_ELF`, `MILO_SANTA`, `MILO_SNOWMAN`, `MILO_REINDEER`, `MILO_BUNGEO`(서버는 목록을 확인하지 않음) | `envelope`(평문) |
 | `envelopeDecoration` | `{ "stickers": [...] }`만. 16KB 이하, 스티커 50개 이하. 스티커는 `key`(영문·숫자·`_`·`-` 1~50자), `x`, `y` 필수, `scale`, `rotation` 선택. 다른 칸이 있으면 거절 | `envelope`(평문) |
 | `envelopeImageKey` | 누끼 스티커 키. `letters/{letterId}/envelope/{이름}.(jpg\|png\|webp)` 모양만 받음. S3에 있는지는 확인하지 않음 | `envelope`(평문) |
 | `sigunguCode` | 출발 지역 5자리(목록에 있는 코드) | `departure_sigungu_code`(평문) |
+| `senderNickname` | 직접 적은 닉네임. 앞뒤 공백을 빼고 1~10자, 제어문자(NUL·줄바꿈 등) 안 됨. 겹쳐도 됨. 다시 뽑기와 같은 칸을 바꾼다 | `sender_nickname`(평문) |
 
 - 봉투 칸(`envelope`)은 도착 전에도 지도 핀에 보여야 해서 평문이고, 본문·사진 칸(`letter_data`)은 KMS 봉투 암호화로 저장한다([데이터 모델](data-model.md#letter_data-본문사진-암호화)).
 - 값 검증에 하나라도 걸리면 아무것도 저장하지 않는다.
@@ -475,8 +477,11 @@
 | 400 | `INVALID_PHOTO_KEY` | `photoKey` 모양이 틀렸거나 이 편지의 사진 폴더 것이 아님 |
 | 404 | `PHOTO_NOT_UPLOADED` | S3에 사진이 아직 없음 |
 | 400 | `PHOTO_MISMATCH` | 올라간 파일의 형식이나 크기가 허용 조건과 다름 |
+| 400 | `NICKNAME_REQUIRED` | `senderNickname`이 빈 값이거나 공백만 |
+| 400 | `NICKNAME_TOO_LONG` | `senderNickname`이 10자 초과 |
+| 400 | `INVALID_NICKNAME` | `senderNickname`에 제어문자가 있음 |
 
-값 검증 순서: 위 표 순서(`CONTENT_TOO_LONG` → … → `PHOTO_MISMATCH`).
+값 검증 순서: 위 표 순서(`CONTENT_TOO_LONG` → … → `INVALID_NICKNAME`). `senderNickname`을 보내지 않거나 `null`이면 이름은 그대로다.
 
 ### 10) POST `/api/letters/{letterId}/nickname` 닉네임 다시 뽑기
 
@@ -494,7 +499,7 @@ C02에서 「다시 뽑기」를 누르면 새 닉네임을 받는다. 바로 �
 
 ### 11) POST `/api/letters/{letterId}/seal` 봉인하기
 
-A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
+A08에서 편지를 마일섬에 보낸다. 봉인하면 고칠 수 없다.
 
 - 인증: 세션 필요 · 요청 본문 없음
 
@@ -503,7 +508,7 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 { "shareUrl": null }
 ```
 - 크리스마스 편지는 공유 링크가 없어서 `shareUrl`은 항상 `null`이다.
-- 서버가 한 트랜잭션으로 편지를 `SEALED`로 바꾸고, 마일맵 주인에게 가는 배송 한 줄을 만든다(받는 사람 = 주인, 도착 지역 = 주인 지역, 도착 시각 = 12/25 0시). 둘 중 하나라도 실패하면 모두 되돌린다.
+- 서버가 한 트랜잭션으로 편지를 `SEALED`로 바꾸고, 마일섬 주인에게 가는 배송 한 줄을 만든다(받는 사람 = 주인, 도착 지역 = 주인 지역, 도착 시각 = 12/25 0시). 둘 중 하나라도 실패하면 모두 되돌린다.
 - 필수 값: 본문(공백만은 안 됨), 출발 지역.
 
 | 상태 | code | 의미 |
@@ -513,11 +518,11 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 
 ### 12) POST `/api/letters/{letterId}/open` 받은 편지 열기
 
-12/25 0시 이후 마일맵 주인이 편지를 한 통씩 연다(C06).
+12/25 0시 이후 마일섬 주인이 편지를 한 통씩 연다(C06).
 
 - 인증: 세션 필요 · 요청 본문 없음 · 응답 `Cache-Control: no-store`
 - [쓰기 요청 한도](#쓰기-요청-한도-429)에서 빠진다.
-- 처음 열 때만 연 시각(`first_opened_at`)을 남긴다. 다시 열어도 `200`이고 같은 내용이다. 모든 편지를 열면 마일맵 상태가 `OPENED`가 된다.
+- 처음 열 때만 연 시각(`first_opened_at`)을 남긴다. 다시 열어도 `200`이고 같은 내용이다. 모든 편지를 열면 마일섬 상태가 `OPENED`가 된다.
 - 시즌 종료(`CLOSED`) 뒤에도 열 수 있다.
 
 응답 `200`
@@ -540,7 +545,7 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 
 | 칸 | 내용 |
 |---|---|
-| `recipientName` | 받는 사람 = 주인 이름(마일맵 보기 응답의 `name`과 같은 값) |
+| `recipientName` | 받는 사람 = 주인 이름(마일섬 보기 응답의 `name`과 같은 값) |
 | `hanmadi` | 항상 `null`(1:1 편지에서 쓰는 짧은 문구 칸) |
 | `photo` | 사진이 없으면 `null`. `url`은 5분짜리 읽기 주소 |
 | `arrivalSigunguCode` | 도착 지역(주인 지역) |
@@ -551,7 +556,7 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 |---|---|---|
 | 401 | `NO_SESSION` | 세션 없음. 프론트는 관리 링크로 되찾기(C09)로 보냄 |
 | 404 | `LETTER_NOT_FOUND` | 없는 편지, 또는 배송이 없는 편지(봉인 전) |
-| 403 | `NOT_RECIPIENT` | 받는 사람(마일맵 주인)이 아님 |
+| 403 | `NOT_RECIPIENT` | 받는 사람(마일섬 주인)이 아님 |
 | 409 | `NOT_YET_ARRIVED` | 12/25 0시 전 |
 
 판정 순서: 401 → 404 → 403 → 409.
@@ -659,6 +664,9 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 | `INVALID_PHOTO_KEY` | 400 | 사진 경로 형식이 올바르지 않습니다. | 9 |
 | `PHOTO_NOT_UPLOADED` | 404 | 업로드된 사진을 찾을 수 없습니다. | 9 |
 | `PHOTO_MISMATCH` | 400 | 업로드된 사진이 허용 조건과 다릅니다. | 9 |
+| `NICKNAME_REQUIRED` | 400 | 닉네임은 필수입니다. | 9 |
+| `NICKNAME_TOO_LONG` | 400 | 닉네임은 10자 이하여야 합니다. | 9 |
+| `INVALID_NICKNAME` | 400 | 닉네임에 쓸 수 없는 글자가 있습니다. | 9 |
 | `MISSING_FIELDS` | 400 | 본문과 출발 지역을 모두 채워야 봉인할 수 있습니다. | 11 |
 | `NOT_RECIPIENT` | 403 | 받는 사람이 아닙니다. | 12 |
 | `NOT_YET_ARRIVED` | 409 | 아직 도착하지 않은 편지입니다. | 12 |
@@ -698,6 +706,9 @@ A08에서 편지를 마일맵에 보낸다. 봉인하면 고칠 수 없다.
 | 12/8 | 닉네임 다시 뽑기·임시 저장도 12/25 0시 뒤에는 `409 MAILBOX_CLOSED` | [backend#64](https://github.com/mile-ro/backend/issues/64) |
 | 12/8 | 편지 하나 보기·열기 응답에 `Cache-Control: no-store` | [backend#65](https://github.com/mile-ro/backend/issues/65) |
 | 12/8 | 쓰기 요청 IP당 1분 120번 제한(`429 TOO_MANY_REQUESTS`), 편지 열기는 제외 | [backend#69](https://github.com/mile-ro/backend/issues/69) |
+| 12/12 | (프론트) 오브제 고르기를 3D 마일로 옷 고르기로 바꿈(`MILO_*`), 누끼 스티커 만들기를 잠시 뺌 | [frontend#103](https://github.com/mile-ro/frontend/pull/103) |
+| 12/12 | (프론트) 화면 이름 「마일섬」 → 「마일섬」. API 이름은 그대로 | [frontend#105](https://github.com/mile-ro/frontend/pull/105) |
+| 12/13 | 임시 저장 PATCH에 `senderNickname`(직접 적은 닉네임) 추가, 닉네임 1~10자(전에는 20자), `INVALID_NICKNAME` 추가 | [backend#74](https://github.com/mile-ro/backend/pull/74) |
 
 이 문서에 없는 API
 - 1:1 거리 편지(편지 상태 보기, 도착 시간 계산, 받을 지역 정하기, 캘린더 파일, 링크 재발급, 편지 목록, 링크로 편지 열기)와 이메일 인증(인증 메일 보내기, 인증 링크 확인)은 아직 만들지 않음. 개발할 때 이 문서에 추가함.

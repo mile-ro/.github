@@ -1,6 +1,6 @@
 # 데이터 모델 (크리스마스 마일섬 MVP)
 
-> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치(2026-12-15 `b7b34fb`)의 Flyway 마이그레이션 `V1`~`V6`와 JPA 엔티티. 엔티티가 표와 어긋나면 앱이 뜨지 않게 해뒀음(`ddl-auto=validate`).
+> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치(2026-12-17, `0781797`)의 Flyway 마이그레이션 `V1`~`V7`와 JPA 엔티티. 엔티티가 표와 어긋나면 앱이 뜨지 않게 해뒀음(`ddl-auto=validate`).
 > DB는 PostgreSQL이며, 이 문서가 코드와 다르면 코드가 맞고, 이 문서를 고친다.
 > API에서 이 값들이 어떻게 오가는지는 [API 명세](api-spec.md)에 있다.
 
@@ -213,6 +213,7 @@ erDiagram
 | 이름 | 내용 | 뜻 |
 |---|---|---|
 | `letters_sender_id_idx` | `(sender_id)` | 내가 쓴 편지 찾기 |
+| `letters_map_id_idx` | `(map_id) WHERE map_id IS NOT NULL` | 마일섬 보기에서 그 마일섬의 편지 찾기 |
 | `letters_one_draft_per_map_uq` | UNIQUE `(sender_id, map_id) WHERE status = 'DRAFT' AND map_id IS NOT NULL` | 한 사람이 한 마일섬에 쓰는 초안은 하나. 봉인한 편지는 빠져서 봉인 뒤 또 쓸 수 있음 |
 
 - 닉네임은 같은 마일섬 안에서 안 겹치게 뽑지만, 풀(25개)을 다 쓰면 겹칠 수 있어서 고유 제약은 없다(V5에서 지움).
@@ -319,7 +320,7 @@ DB에 들어가는 값
 |---|---|
 | 집계 대상 편지 | 그 마일섬의 `letters` 중 `status = 'SEALED'`이고 `hidden_at IS NULL` |
 | `letterCount` | 집계 대상 편지 수 |
-| 랜드마크 해금 점수 `unlockScore` | 집계 대상 편지의 서로 다른 시·군 수 + 서로 다른 보낸 사람(`sender_id`) 10명 이상이 보낸 시·군 수. 묶는 규칙은 [API 명세](api-spec.md#랜드마크-해금-점수-unlockscore) |
+| 해금 점수 `unlockScore`(지금 프론트는 안 씀) | 집계 대상 편지의 서로 다른 시·군 수 + 서로 다른 보낸 사람(`sender_id`) 10명 이상이 보낸 시·군 수. 묶는 규칙은 [API 명세](api-spec.md#해금-점수-unlockscore) |
 | 핀 순서 | 집계 대상 편지를 `sealed_at`, `letter_id` 오름차순 |
 | 마일섬 상태 `status` | 위에서부터: `CLOSED`(지금 ≥ 다음 해 1/1 00:00 KST) → `COLLECTING`(지금 < `opens_at`) → `OPENED`(집계 대상 편지 1통 이상이고 모두 `first_opened_at` 있음) → `READY_TO_OPEN` |
 | 편지를 쓸 수 있는지 | 지금 < `maps.opens_at` |
@@ -377,5 +378,6 @@ DB에 들어가는 값
 | V4 `letter_data_shape` | 12/4 | `letters_mailbox_data_chk`(크리스마스 편지 본문은 암호화된 모양만) |
 | V5 `drop_map_nickname_unique` | 12/4 | `letters_map_nickname_uq` 삭제(닉네임 풀을 다 쓰면 겹칠 수 있어서) |
 | V6 `one_draft_per_map` | 12/4 | `letters_one_draft_per_map_uq`(한 마일섬에 한 사람 초안 하나) |
+| V7 `letters_map_id_index` | 12/17 | `letters_map_id_idx`(마일섬 보기에서 편지를 빨리 찾기) |
 
-backend `docs/milemap-spec.md`의 데이터 모델 부분은 V2까지만 담고 있어서, V3~V6(특히 V5에서 지운 닉네임 고유 인덱스)이 빠져 있다. 최신은 이 문서다.
+backend `docs/milemap-spec.md`의 데이터 모델 부분은 V2까지만 담고 있어서, V3~V7(특히 V5에서 지운 닉네임 고유 인덱스)이 빠져 있다. 최신은 이 문서다.

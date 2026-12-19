@@ -1,6 +1,6 @@
 # 데이터 모델 (크리스마스 마일섬 MVP)
 
-> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치(2026-12-09 `9e5ec00`, 닉네임 길이는 12/13 [backend#74](https://github.com/mile-ro/backend/pull/74))의 Flyway 마이그레이션 `V1`~`V6`와 JPA 엔티티. 엔티티가 표와 어긋나면 앱이 뜨지 않게 해뒀음(`ddl-auto=validate`).
+> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치(2026-12-17, `0781797`)의 Flyway 마이그레이션 `V1`~`V7`와 JPA 엔티티. 엔티티가 표와 어긋나면 앱이 뜨지 않게 해뒀음(`ddl-auto=validate`).
 > DB는 PostgreSQL이며, 이 문서가 코드와 다르면 코드가 맞고, 이 문서를 고친다.
 > API에서 이 값들이 어떻게 오가는지는 [API 명세](api-spec.md)에 있다.
 
@@ -190,7 +190,7 @@ erDiagram
 | `share_token_hash` | VARCHAR(255) | | UNIQUE. 1:1 편지 공유 링크용. 크리스마스 편지는 항상 비어 있음 |
 | `status` | VARCHAR(20) | O | `DRAFT`(쓰는 중) 또는 `SEALED`(봉인) |
 | `sealed_at` | TIMESTAMPTZ | | 봉인 시각. API의 `departedAt` |
-| `first_opened_at` | TIMESTAMPTZ | | 받는 사람이 처음 연 시각. 다시 열어도 바뀌지 않음 |
+| `first_opened_at` | TIMESTAMPTZ | | 받는 사람이 처음 연 시각. 다시 열어도 바뀌지 않음. 마일섬 보기 핀의 `openedAt`(주인에게만) |
 | `type` | VARCHAR(20) | O | `DISTANCE`(1:1) 또는 `MAILBOX`(크리스마스). 기본값 `DISTANCE`. MVP는 `MAILBOX`만 만듦 |
 | `map_id` | BIGINT | | FK → `maps`. 크리스마스 편지만 값이 있음 |
 | `envelope` | JSONB | | 봉투(오브제·스티커·누끼 키). **평문**([3절](#envelope-봉투-평문)) |
@@ -213,6 +213,7 @@ erDiagram
 | 이름 | 내용 | 뜻 |
 |---|---|---|
 | `letters_sender_id_idx` | `(sender_id)` | 내가 쓴 편지 찾기 |
+| `letters_map_id_idx` | `(map_id) WHERE map_id IS NOT NULL` | 마일섬 보기에서 그 마일섬의 편지 찾기 |
 | `letters_one_draft_per_map_uq` | UNIQUE `(sender_id, map_id) WHERE status = 'DRAFT' AND map_id IS NOT NULL` | 한 사람이 한 마일섬에 쓰는 초안은 하나. 봉인한 편지는 빠져서 봉인 뒤 또 쓸 수 있음 |
 
 - 닉네임은 같은 마일섬 안에서 안 겹치게 뽑지만, 풀(25개)을 다 쓰면 겹칠 수 있어서 고유 제약은 없다(V5에서 지움).
@@ -226,7 +227,7 @@ erDiagram
 | `letter_id` | BIGINT | O | FK → `letters`, UNIQUE(편지 하나에 배송 하나) |
 | `recipient_user_id` | BIGINT | O | FK → `users`. 받는 사람 = 마일섬 주인 |
 | `arrival_sigungu_code` | CHAR(5) | | 도착 지역 = 봉인할 때의 `maps.home_sigungu_code` |
-| `arrived_at` | TIMESTAMPTZ | O | 도착 시각 = `maps.opens_at`(12/25 00:00 KST) |
+| `arrived_at` | TIMESTAMPTZ | O | 도착 시각 = `maps.opens_at`(12/25 00:00 KST). 마일섬 보기 핀의 `arrivedAt`은 이 시각이 지난 뒤에만 나감 |
 | `created_at` | TIMESTAMPTZ | O | 봉인 시각 |
 
 - 봉인할 때 `letters`를 `SEALED`로 바꾸는 것과 같은 트랜잭션에서 만든다.
@@ -277,7 +278,7 @@ erDiagram
 
 | 칸 | 내용 |
 |---|---|
-| `design` | 오브제 코드. 프론트 값: 마일로 옷 `MILO_ELF`, `MILO_SANTA`, `MILO_SNOWMAN`, `MILO_REINDEER`, `MILO_BUNGEO`(12/12부터). 예전 값 `MILO`, `ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`, 누끼 스티커 `PHOTO`는 이미 저장된 편지에만 있다 |
+| `design` | 오브제 코드. 프론트 값: 마일로 옷 `MILO_ELF`, `MILO_SANTA`, `MILO_SNOWMAN`, `MILO_REINDEER`, `MILO_BUNGEO`(12/12부터). 예전 값 `MILO`, `ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`, 누끼 스티커 `PHOTO`는 이미 저장된 편지에만 있다. 「내 사진으로 만들기」의 마일로 얼굴은 서버로 보내지 않아서 어디에도 저장되지 않는다 |
 | `decoration` | 스티커 꾸미기. `stickers[]`만, 50개 이하, 전체 16KB 이하. `scale`(기본 1), `rotation`(기본 0)은 생략 가능. 지금 프론트는 쓰지 않음 |
 | `envelopeImageKey` | 누끼 스티커 이미지의 S3 키. 테두리·크기·회전은 이미지에 구워져 있음 |
 
@@ -319,6 +320,7 @@ DB에 들어가는 값
 |---|---|
 | 집계 대상 편지 | 그 마일섬의 `letters` 중 `status = 'SEALED'`이고 `hidden_at IS NULL` |
 | `letterCount` | 집계 대상 편지 수 |
+| 해금 점수 `unlockScore`(지금 프론트는 안 씀) | 집계 대상 편지의 서로 다른 시·군 수 + 서로 다른 보낸 사람(`sender_id`) 10명 이상이 보낸 시·군 수. 묶는 규칙은 [API 명세](api-spec.md#해금-점수-unlockscore) |
 | 핀 순서 | 집계 대상 편지를 `sealed_at`, `letter_id` 오름차순 |
 | 마일섬 상태 `status` | 위에서부터: `CLOSED`(지금 ≥ 다음 해 1/1 00:00 KST) → `COLLECTING`(지금 < `opens_at`) → `OPENED`(집계 대상 편지 1통 이상이고 모두 `first_opened_at` 있음) → `READY_TO_OPEN` |
 | 편지를 쓸 수 있는지 | 지금 < `maps.opens_at` |
@@ -376,5 +378,6 @@ DB에 들어가는 값
 | V4 `letter_data_shape` | 12/4 | `letters_mailbox_data_chk`(크리스마스 편지 본문은 암호화된 모양만) |
 | V5 `drop_map_nickname_unique` | 12/4 | `letters_map_nickname_uq` 삭제(닉네임 풀을 다 쓰면 겹칠 수 있어서) |
 | V6 `one_draft_per_map` | 12/4 | `letters_one_draft_per_map_uq`(한 마일섬에 한 사람 초안 하나) |
+| V7 `letters_map_id_index` | 12/17 | `letters_map_id_idx`(마일섬 보기에서 편지를 빨리 찾기) |
 
-backend `docs/milemap-spec.md`의 데이터 모델 부분은 V2까지만 담고 있어서, V3~V6(특히 V5에서 지운 닉네임 고유 인덱스)이 빠져 있다. 최신은 이 문서다.
+backend `docs/milemap-spec.md`의 데이터 모델 부분은 V2까지만 담고 있어서, V3~V7(특히 V5에서 지운 닉네임 고유 인덱스)이 빠져 있다. 최신은 이 문서다.

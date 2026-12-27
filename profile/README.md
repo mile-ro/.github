@@ -19,7 +19,7 @@
 
 ---
 
-<img src="https://raw.githubusercontent.com/mile-ro/.github/main/profile/preview.png" alt="마일로 앱 화면: 링크로 초대, 요정 고르기, 편지 쓰기, 오픈 카운트다운, 편지 열어보기" width="100%">
+<img src="https://raw.githubusercontent.com/mile-ro/.github/main/profile/preview.png" alt="마일로 앱 화면: 친구 섬 놀러 가기, 요정 고르기, 편지 쓰기, 오픈 카운트다운, 편지를 사진으로 간직하기" width="100%">
 
 ## 이렇게 써요
 

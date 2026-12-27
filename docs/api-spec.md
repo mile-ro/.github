@@ -1,6 +1,6 @@
 # API 명세 (크리스마스 마일섬 MVP)
 
-> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치 코드(2026-12-09 `9e5ec00` + 12/13 [backend#74](https://github.com/mile-ro/backend/pull/74) 닉네임 직접 입력), 프론트 값은 [frontend](https://github.com/mile-ro/frontend) `dev`(2026-12-12, `cb8c70b`). 코드와 이 문서가 다르면 코드가 맞고, 이 문서를 고친다.
+> 기준: [backend](https://github.com/mile-ro/backend) `dev` 브랜치 코드(2026-12-17, `0781797`), 프론트 값은 [frontend](https://github.com/mile-ro/frontend) `dev`(2026-12-19, `9eb2303`). 코드와 이 문서가 다르면 코드가 맞고, 이 문서를 고친다.
 > 범위: 지금 실제로 돌아가는 API 14개. 1:1 거리 편지와 이메일 인증 API는 아직 만들지 않았고, 추후 개발하며 추가할 예정.
 > 데이터가 어디에 어떻게 저장되는지는 [데이터 모델](data-model.md)에 있음.
 
@@ -10,9 +10,11 @@
 |---|---|
 | 마일섬 | 크리스마스 편지를 받는 사람(주인)의 지도. 12/12에 화면 이름이 「마일맵」에서 「마일섬」으로 바뀌었다([frontend#105](https://github.com/mile-ro/frontend/pull/105)). 코드 이름은 그대로 `milemap`(`milemapId`, `/api/milemaps`)과 `MAILBOX`(`hasMailbox`, `MAILBOX_CLOSED`, `type = 'MAILBOX'`)이고 모두 마일섬을 가리킨다. 서버 오류 메시지에는 아직 「마일맵」이 남아 있다 |
 | 주인 / 친구 | 마일섬을 만든 사람 / 편지를 써서 보내는 사람 |
-| 핀 | 마일섬 지도 위에 보이는 편지 1통의 표시 |
-| 봉투 · 오브제 | 봉투(`envelope`)는 핀에 보이는 편지의 겉모습이다. 오브제는 그중 고르는 모양으로, 12/12부터 3D 마일로 옷 5개(`MILO_ELF`(기본), `MILO_SANTA`, `MILO_SNOWMAN`, `MILO_REINDEER`, `MILO_BUNGEO`)를 고른다([frontend#103](https://github.com/mile-ro/frontend/pull/103)). 예전 오브제(`MILO`, `ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`)는 이미 그 값으로 저장된 편지를 그릴 때만 쓴다 |
-| 누끼 스티커 | 사진에서 배경을 오려 낸 이미지를 봉투 모양으로 쓰는 것(`PHOTO`). 12/12부터 프론트에서 만들기를 잠시 뺐다(서버 기능은 그대로) |
+| 핀 | 마일섬 지도 위에 보이는 편지 1통의 표시. 내 마일섬(C03)과 친구 마일섬(C01)은 12/16부터 3D 지도이고([frontend#116](https://github.com/mile-ro/frontend/pull/116)), 보낸 편지는 도착 전이어도 바로 출발 지역에 마일로 요정으로 선다. 편지가 많으면 최근 48통만 세운다 |
+| 마일스톤 장식 | 조건을 채우면 3D 지도에 저절로 생기는 장식 5종: 트리(편지 1통), 해안 꼬마전구(누적 100km), 산타 오두막(5통), 하늘 편지 기차(300km), 오로라(20통). 누적 거리는 받은 편지마다 주인 동네까지의 직선 거리를 더한 값이다. 프론트가 핀으로 계산하고 서버에 저장하지 않는다([frontend#127](https://github.com/mile-ro/frontend/pull/127)) |
+| 봉투 · 오브제 | 봉투(`envelope`)는 핀에 보이는 편지의 겉모습이다. 오브제는 그중 고르는 모양으로, 12/12부터 3D 마일로 옷 5개(`MILO_ELF`(기본), `MILO_SANTA`, `MILO_SNOWMAN`, `MILO_REINDEER`, `MILO_BUNGEO`)를 고른다([frontend#103](https://github.com/mile-ro/frontend/pull/103)). 예전 오브제(`MILO`, `ENVELOPE`, `BUNGEOPPANG`, `TREE`, `GIFT`)는 이미 그 값으로 저장된 편지를 그릴 때만 쓴다. 3D 지도에서는 고른 옷을 입은 요정으로 그리고, 예전 오브제와 `PHOTO`, `null`도 정해 둔 마일로 옷을 입혀 그린다 |
+| 누끼 스티커 | 사진에서 배경을 오려 낸 이미지를 봉투 모양으로 쓰는 것(`PHOTO`). 서비스에서 빼기로 해서 프론트에 만드는 입구가 없다(서버 기능은 그대로) |
+| 마일로 얼굴 | 「내 사진으로 만들기」로 내 사진을 3D 마일로 얼굴에 입히는 것([frontend#111](https://github.com/mile-ro/frontend/pull/111)). 사진은 브라우저 안에서만 쓰고 서버에 보내지 않아서, 새로고침하면 사라지고 친구 지도와 받는 사람 화면에는 보이지 않는다 |
 | 봉인 | 쓴 편지를 확정해 마일섬에 보내는 것. 봉인하면 고칠 수 없다 |
 | 도착 · 배송 | 봉인한 편지는 12/25 0시에 주인에게 도착한다. 도착 시각과 받는 사람을 적어 두는 DB 기록이 배송(`deliveries`)이다 |
 | 집계 대상 편지 | 마일섬의 편지 수(`letterCount`), 핀, 상태 계산에 들어가는 편지([2절](#마일섬-상태-status)) |
@@ -77,7 +79,8 @@
 |---|---|
 | 대상 | `/api/`로 시작하는 `POST` · `PUT` · `PATCH` · `DELETE` |
 | 제외 | `GET` 전부, 받은 편지 열기 `POST /api/letters/{letterId}/open`(12/25 0시에 한꺼번에 여는 것을 막지 않으려고) |
-| 한도 | IP 하나당 1분(시계 기준 0초~59초)에 120번. 환경 변수 `RATE_LIMIT_WRITES_PER_MINUTE`로 바꾼다 |
+| 한도(일반) | IP 하나당 1분(시계 기준 0초~59초)에 120번. 환경 변수 `RATE_LIMIT_WRITES_PER_MINUTE`로 바꾼다 |
+| 한도(자동 저장) | 편지 임시 저장 `PATCH /api/letters/{letterId}`는 따로 세어 IP 하나당 1분에 300번. 일반 한도를 쓰지 않고, 일반 한도가 다 차도 막히지 않는다. 환경 변수 `RATE_LIMIT_AUTOSAVE_PER_MINUTE`로 바꾼다 |
 | IP | 서버 앞 웹서버(Caddy)가 넣는 `X-Forwarded-For`의 첫 값 |
 | 세는 곳 | 백엔드 서버 메모리. 운영은 백엔드가 2개라 실제로는 요청이 어느 쪽으로 가느냐에 따라 최대 2배까지 통과할 수 있다 |
 
@@ -142,7 +145,8 @@
 | C01 친구 마일섬 | `GET /api/milemaps/{milemapId}`, 「편지 쓰기」에서 `POST /api/sessions` |
 | C02 편지 쓰기 | `POST /api/letters` → `GET /api/letters/{letterId}`(이어 쓰기), `PATCH`(자동 저장, 직접 적은 닉네임), `POST …/nickname`, 사진 3단계, `DELETE …/photo` |
 | A03 오브제 고르기(마일로 옷 고르기) | `PATCH /api/letters/{letterId}` `{ envelopeDesign }`(`MILO_*`) |
-| A03-b 누끼 스티커(지금 프론트에서 뺌) | `POST …/photo/upload-url`(`ENVELOPE_IMAGE`) → S3 `PUT` → `PATCH` `{ envelopeImageKey, envelopeDesign: "PHOTO" }` |
+| 마일로 얼굴 만들기(내 사진) | 없음(서버에 저장하지 않음) |
+| A03-b 누끼 스티커(프론트에 입구 없음) | `POST …/photo/upload-url`(`ENVELOPE_IMAGE`) → S3 `PUT` → `PATCH` `{ envelopeImageKey, envelopeDesign: "PHOTO" }` |
 | A07 출발 위치(방문자) | `PATCH /api/letters/{letterId}` `{ sigunguCode }` |
 | A08 봉인 확인 | `GET /api/letters/{letterId}`(요약), `POST /api/letters/{letterId}/seal` |
 | C05 · C07 · C08 | `GET /api/milemaps/{milemapId}`(`status`로 화면 선택) |
@@ -255,11 +259,14 @@
       "envelopeDesign": "MILO_SANTA",
       "envelopeImageUrl": null,
       "departureSigunguCode": "26350",
-      "departedAt": "2026-12-03T21:10:00+09:00"
+      "departedAt": "2026-12-03T21:10:00+09:00",
+      "arrivedAt": null,
+      "openedAt": null
     }
   ],
   "isOwner": true,
-  "shareUrl": "https://milero.kr/c/3f2a8c1e-7b1d-4c2e-9a0f-1b2c3d4e5f60"
+  "shareUrl": "https://milero.kr/c/3f2a8c1e-7b1d-4c2e-9a0f-1b2c3d4e5f60",
+  "unlockScore": 1
 }
 ```
 
@@ -272,15 +279,25 @@
 | `pins[]` | 집계 대상 편지마다 하나. 봉인한 순서대로 |
 | `pins[].letterId` | **주인일 때만** 값이 있고 친구에게는 `null`(편지 열기는 주인만 하므로) |
 | `pins[].envelopeDesign` | 오브제 코드(마일로 옷 `MILO_*`, 예전 오브제 `MILO`·`ENVELOPE`·`BUNGEOPPANG`·`TREE`·`GIFT`, 누끼면 `PHOTO`). 고르지 않았으면 `null`(프론트는 기본 마일로 `MILO_ELF`로 그림) |
-| `pins[].envelopeImageUrl` | 누끼 스티커 읽기 주소(5분). 없으면 `null` |
+| `pins[].envelopeImageUrl` | 누끼 스티커 읽기 주소(5분). 없으면 `null`. 3D 지도에서는 쓰지 않음 |
 | `pins[].departureSigunguCode` | 출발 지역 |
 | `pins[].departedAt` | 봉인한 시각 |
+| `pins[].arrivedAt` | 도착 시각. 이미 도착한 편지에만 값이 있고, 도착 전이면 `null`(프론트는 `null`이어도 지도에 요정을 세움). 크리스마스 편지는 12/25 0시부터 값이 생긴다 |
+| `pins[].openedAt` | 주인이 처음 연 시각. 안 열었으면 `null`. **주인일 때만** 값이 있고 친구에게는 항상 `null` |
 | `isOwner` | 쿠키가 주인 것인지. 쿠키를 잃은 주인도 `false`로 보인다(관리 링크로 되찾은 뒤 다시 부름) |
 | `shareUrl` | 주인일 때만. 친구에게는 `null` |
+| `unlockScore` | 해금 점수(정수). 주인과 친구에게 같은 값. 지금 프론트는 쓰지 않음. [계산 방법](#해금-점수-unlockscore) |
 
 | 상태 | code | 의미 |
 |---|---|---|
 | 404 | `MAILBOX_NOT_FOUND` | 없는 마일섬. UUID 모양이 아닌 ID도 같음 |
+
+#### 해금 점수 `unlockScore`
+
+- 점수 = 편지가 온 서로 다른 시·군 수 + 서로 다른 보낸 사람 10명 이상이 편지를 보낸 시·군 수.
+- 집계 대상 편지로만 센다. 도착했는지, 열었는지는 보지 않는다.
+- 시·군 묶음: 서울과 광역시는 구를 모두 합쳐 하나, 광주(`12200`~`12399`)도 하나. `수원시장안구`처럼 시 아래 구는 그 시 하나. 군은 광역시 안에 있어도 각각 하나.
+- 서버는 계속 보내지만 지금 프론트는 쓰지 않는다. 12/17부터 마일스톤 장식은 편지 수와 누적 거리로 연다([frontend#127](https://github.com/mile-ro/frontend/pull/127)).
 
 ### 5) POST `/api/milemaps/sessions` 관리 링크로 주인 세션 받기
 
@@ -684,7 +701,7 @@ A08에서 편지를 마일섬에 보낸다. 봉인하면 고칠 수 없다.
 | 내용 | 영향 | 관련 |
 |---|---|---|
 | PATCH에서 `null`은 「그대로 둠」이라 `envelopeImageKey`를 비울 수 없음 | 누끼 스티커를 붙였다가 다른 오브제로 바꿔도 키가 남음. 프론트는 `envelopeDesign`이 `PHOTO`일 때만 누끼를 보여 줌 | 백엔드 수정 필요 |
-| 자동 저장(PATCH)도 쓰기 요청 한도에 들어감 | 한 사람이 1분에 약 40번 저장해서, 같은 IP에서 세 명이 같이 쓰면 429가 날 수 있음 | [backend#70](https://github.com/mile-ro/backend/issues/70) |
+| 자동 저장(PATCH)에도 IP당 한도가 있음(1분 300번) | 한 사람이 1분에 최대 약 40번 저장해서, 같은 IP에서 8명 이상이 쉬지 않고 같이 쓰면 429가 날 수 있음(서버 한 대 기준) | [backend#70](https://github.com/mile-ro/backend/issues/70), [backend#81](https://github.com/mile-ro/backend/pull/81) |
 | `GET /api/me`의 `draftLetterId`는 항상 `null` | 쓰던 초안은 `POST /api/letters`가 200으로 돌려줌 | |
 | 쓰던 초안을 돌려줄 때 `POST /api/letters` 본문의 값은 무시 | 값은 PATCH로 고침 | |
 | 숨기기 API 없음 | `hidden_at`은 있지만 지금은 채우는 API가 없음 | |
@@ -707,8 +724,14 @@ A08에서 편지를 마일섬에 보낸다. 봉인하면 고칠 수 없다.
 | 12/8 | 편지 하나 보기·열기 응답에 `Cache-Control: no-store` | [backend#65](https://github.com/mile-ro/backend/issues/65) |
 | 12/8 | 쓰기 요청 IP당 1분 120번 제한(`429 TOO_MANY_REQUESTS`), 편지 열기는 제외 | [backend#69](https://github.com/mile-ro/backend/issues/69) |
 | 12/12 | (프론트) 오브제 고르기를 3D 마일로 옷 고르기로 바꿈(`MILO_*`), 누끼 스티커 만들기를 잠시 뺌 | [frontend#103](https://github.com/mile-ro/frontend/pull/103) |
-| 12/12 | (프론트) 화면 이름 「마일섬」 → 「마일섬」. API 이름은 그대로 | [frontend#105](https://github.com/mile-ro/frontend/pull/105) |
+| 12/12 | (프론트) 화면 이름 「마일맵」 → 「마일섬」. API 이름은 그대로 | [frontend#105](https://github.com/mile-ro/frontend/pull/105) |
 | 12/13 | 임시 저장 PATCH에 `senderNickname`(직접 적은 닉네임) 추가, 닉네임 1~10자(전에는 20자), `INVALID_NICKNAME` 추가 | [backend#74](https://github.com/mile-ro/backend/pull/74) |
+| 12/14 | 마일섬 보기 핀에 `arrivedAt`(도착 시각), `openedAt`(주인이 처음 연 시각, 주인에게만) 추가 | [backend#79](https://github.com/mile-ro/backend/pull/79) |
+| 12/15 | 마일섬 보기 응답에 `unlockScore`(랜드마크 해금 점수) 추가 | [backend#80](https://github.com/mile-ro/backend/pull/80) |
+| 12/15 | (프론트) 「내 사진으로 만들기」를 마일로 얼굴 만들기로 바꿈(서버에 저장하지 않음), 누끼 스티커는 빼기로 함 | [frontend#111](https://github.com/mile-ro/frontend/pull/111) |
+| 12/16 | (프론트) 내 마일섬과 친구 마일섬 지도를 3D로 바꿈 | [frontend#116](https://github.com/mile-ro/frontend/pull/116) |
+| 12/17 | 자동 저장 PATCH의 쓰기 한도를 따로 셈(IP당 1분 300번) | [backend#81](https://github.com/mile-ro/backend/pull/81) |
+| 12/17 | (프론트) 주인이 놓던 랜드마크를 저절로 생기는 마일스톤 장식 5종으로 바꿈. `unlockScore`와 배치 저장 API([backend#75](https://github.com/mile-ro/backend/pull/75), 닫힘)는 쓰지 않음 | [frontend#127](https://github.com/mile-ro/frontend/pull/127) |
 
 이 문서에 없는 API
 - 1:1 거리 편지(편지 상태 보기, 도착 시간 계산, 받을 지역 정하기, 캘린더 파일, 링크 재발급, 편지 목록, 링크로 편지 열기)와 이메일 인증(인증 메일 보내기, 인증 링크 확인)은 아직 만들지 않음. 개발할 때 이 문서에 추가함.
